@@ -1,0 +1,201 @@
+\documentclass{krbook}
+\begin{document}
+\lesson{2}{平音、紧音、送气音}{\ko{예사소리 · 된소리 · 거센소리}}{读准九个新字母；靠音高分清词首的平音和送气音}{第 1 课}\kroutline{2}{第 2 课 平音、紧音、送气音}
+
+普通话的塞音分两组：不送气的 b、d、g，送气的 p、t、k。日语也分两组：清音和浊音。韩语分三组。第 1 课学过的 \ko{ㄱ}、\ko{ㄷ}、\ko{ㅂ}、\ko{ㅅ}、\ko{ㅈ} 是平音，这一课加上送气音和紧音，19 个辅音字母就齐了。
+
+\begin{krtab}[color=sound]{LCCCCCL}{ & 双唇 & 舌尖 & 舌面 & 舌根 & 擦音 & 写法}
+平音 & \ko{ㅂ} \ipa{p} & \ko{ㄷ} \ipa{t} & \ko{ㅈ} \ipa{t͡ɕ} & \ko{ㄱ} \ipa{k} & \ko{ㅅ} \ipa{s} & 第 1 课学过\\
+送气音 & \ko{ㅍ} \ipa{pʰ} & \ko{ㅌ} \ipa{tʰ} & \ko{ㅊ} \ipa{t͡ɕʰ} & \ko{ㅋ} \ipa{kʰ} & 没有 & 平音加一划\\
+紧音 & \ko{ㅃ} \ipa{p͈} & \ko{ㄸ} \ipa{t͈} & \ko{ㅉ} \ipa{t͡ɕ͈} & \ko{ㄲ} \ipa{k͈} & \ko{ㅆ} \ipa{s͈} & 平音写两遍\\
+\end{krtab}
+
+\sidenote{韩语怎么叫}{\ko{예사소리} 平音\\\ko{된소리} 紧音\\\ko{거센소리} 送气音}字形有规律。送气音是在平音上加一划：\ko{ㄱ} 变 \ko{ㅋ}，\ko{ㄷ} 变 \ko{ㅌ}，\ko{ㅈ} 变 \ko{ㅊ}。\ko{ㅂ} 加划以后走了样，成了 \ko{ㅍ}。紧音是把平音并排写两遍。这条规则写在 1446 年的《训民正音》里，原文见课末的阅读。
+
+\sect[sound]{三组差在哪里}
+差在两件事：气流和音高。
+
+\par\vspace{1mm}\noindent\begin{mplibcode}
+beginfig(1); u:=1mm; v:=.86mm;
+ vardef blob(expr c,a,b)= fullcircle xscaled a yscaled b shifted c enddef;
+ fill blob((22u,31v),36u,17v) withcolor \mpcolor{krsoundbg};
+ fill blob((80u,31v),36u,17v) withcolor \mpcolor{krsoundbg};
+ fill blob((68u,10v),38u,17v) withcolor \mpcolor{krsoundbg};
+ drawarrow (0,0)--(104u,0) withcolor \mpcolor{krslate};
+ drawarrow (0,0)--(0,42v) withcolor \mpcolor{krslate};
+ label.rt(btex \fontsize{8pt}{8pt}\selectfont 音高 etex,(1u,40v));
+ label.ulft(btex \fontsize{8pt}{8pt}\selectfont 送气长短 etex,(104u,.6v));
+ label(btex \fontsize{13pt}{13pt}\kohead{ㅃ ㄸ ㅉ ㄲ} etex,(22u,33.6v));
+ label(btex \fontsize{8pt}{8pt}\selectfont\textbf{紧音}\enspace b d j g，第一声 etex,(22u,27.6v));
+ label(btex \fontsize{13pt}{13pt}\kohead{ㅍ ㅌ ㅊ ㅋ} etex,(80u,33.6v));
+ label(btex \fontsize{8pt}{8pt}\selectfont\textbf{送气音}\enspace p t q k，第一声 etex,(80u,27.6v));
+ label(btex \fontsize{13pt}{13pt}\kohead{ㅂ ㄷ ㅈ ㄱ} etex,(68u,12.6v));
+ label(btex \fontsize{8pt}{8pt}\selectfont\textbf{平音}\enspace p t q k 减半，第三声 etex,(68u,6.6v));
+endfig;
+\end{mplibcode}\sidenote{看图}{这是示意图，按文献描述的趋势画成，没有用实测数值。词首的平音和送气音左右靠得很近，上下离得很远。}
+
+\textbf{送气音}　就是普通话的 p、t、q、k，用第一声的高度说。
+
+\textbf{紧音}　嘴形照普通话的 b、d、j、g。喉咙先憋住一下，再用第一声的高度放开。日语「\ja{いった}」里小「\ja{っ}」的位置就是这样憋住的，后面那个「\ja{た}」很接近 \ko{ㄸ}。
+
+\textbf{平音}　嘴形照普通话的 p、t、q、k，送气减半，嗓子放松，声调压到第三声那么低。
+
+最难分的是词首的平音和送气音。今天的首尔年轻人说这两组，送气长短已经很接近，主要靠音高区分。实验里，没学过韩语的普通话母语者大多把这两组听成同一组送气音，大概是因为普通话不靠音高区分声母。所以要主动去听高低。\sidenote{依据}{音高的变化：Silva (2006)、Kang (2014)。普通话母语者的听辨实验：Holliday (2014)。出处见课末。}
+
+\sect[sound]{只差第一个音的词}
+每行只差第一个音。上面的线表示音高，画法和日语词典的声调线一样。先听高低，再听气流。\sidenote{听真人录音}{在《韩国语基础词典》网站查这些词，点“\ko{듣기}”就能听：\\krdict.korean.go.kr}
+
+\begin{krtab}[color=sound,lead=19]{LLL}{平音：低起 & 紧音：高起，不送气 & 送气音：高起，送气}
+\pitch{자다}{LH} \ipa{t͡ɕa.da} 睡 & \pitch{짜다}{HH} \ipa{t͡ɕ͈a.da} 咸 & \pitch{차다}{HH} \ipa{t͡ɕʰa.da} 踢；凉\\
+\pitch{개다}{LH} \ipa{ke.da} 放晴 & \pitch{깨다}{HH} \ipa{k͈e.da} 醒 & \pitch{캐다}{HH} \ipa{kʰe.da} 挖\\
+\pitch{지다}{LH} \ipa{t͡ɕi.da} 输 & \pitch{찌다}{HH} \ipa{t͡ɕ͈i.da} 蒸 & \pitch{치다}{HH} \ipa{t͡ɕʰi.da} 打\\
+\pitch{비}{L} \ipa{pi} 雨 & & \pitch{피}{H} \ipa{pʰi} 血\\
+ & \pitch{끼}{H} \ipa{k͈i} 顿（饭） & \pitch{키}{H} \ipa{kʰi} 个子\\
+\pitch{고리}{LH} \ipa{ko.ɾi} 环 & \pitch{꼬리}{HH} \ipa{k͈o.ɾi} 尾巴 & \\
+\pitch{부리}{LH} \ipa{pu.ɾi} 鸟嘴 & \pitch{뿌리}{HH} \ipa{p͈u.ɾi} 根 & \\
+\end{krtab}
+
+擦音只有两个，没有送气音。\ko{ㅅ} 松，后面带一股气；\ko{ㅆ} 紧，没有那股气。普通话和英语的 s 都更接近 \ko{ㅆ}，四川在韩语里就写 \ko{쓰촨}。\sidenote{条文}{《外来语标记法》的汉语拼音对照表：s 写 \ko{ㅆ}，x、sh 写 \ko{ㅅ}。}两个的音高都高，只能靠气流和松紧分：\pitch{사다}{HH} 买，\pitch{싸다}{HH} 便宜；\pitch{시}{H} 诗，\pitch{씨}{H} 种子。
+
+\sect[sound]{词首决定音高}
+日语的声调要一个词一个词记，首尔话的音高看首字母就能推出来：
+
+\begin{krtab}[color=sound,lead=19]{LLLL}{开头 & 走势 & 两个音节 & 四个音节}
+送气音、紧音、\ko{ㅅ}、\ko{ㅎ} & 高高低高 & \pitch{토끼}{HH}　\pitch{커피}{HH}　\pitch{시계}{HH} & \pitch{해바라기}{HHLH} 向日葵\\
+其他平音、\ko{ㄴ}、\ko{ㅁ}、\ko{ㄹ}、元音 & 低高低高 & \pitch{가구}{LH}　\pitch{나라}{LH}　\pitch{아빠}{LH} & \pitch{아주머니}{LHLH} 阿姨\\
+\end{krtab}
+
+这个走势管的是一小段话，通常是一个词加上后面的助词，不区分词义。不够四个音节时，中间的音会省掉。单念一个词，或者到了句尾，最后一个音节还会落下来。最可靠的是开头的高低。\sidenote{依据}{韩语短语的音高模式：Jun (2000)。}
+
+\sect[sound]{平音在词中变浊}
+平音夹在两个元音中间，声带一直在振动，就读成浊音。拼写不变，韩国人自己也觉得是同一个音。\ko{부부} 最清楚，前一个 \ko{ㅂ} 清，后一个 \ko{ㅂ} 浊：\ipa{pu.bu}。普通话的轻声字也这样，“嘴巴”的“巴”常常读成浊音。学了收音以后还有一种情况：夹在 \ko{ㄴ}、\ko{ㅁ}、\ko{ㅇ}、\ko{ㄹ} 和元音之间的平音，也读浊音。
+
+日语的清和浊是两套假名，韩语的清和浊是一个字母的两种读法。所以写韩语不用想清浊，读的时候看位置。送气音、紧音和 \ko{ㅅ} 不变浊：\ko{가수} 歌手读 \ipa{ka.su}，第二个音不能读成 z。\sidewarn{日语读者注意}{词首的 \ko{가} 不能读成 \ja{ガ}，词中的 \ko{가} 不能读成 \ja{カ}。}
+
+\sect[sound]{等价参考}
+三种语言各给一个最接近的音。普通话一栏连声调一起模仿，效果最好。
+
+\begin{krtab}[color=sound]{LLLLLL}{字母 & IPA & 普通话 & 英语 & 日语 & 例词}
+\krgroup{送气音}
+\ko{ㅍ} & \ipa{pʰ} & 趴 pā & pie & \ja{パ}，加强送气 & \ko{피자} 披萨\\
+\ko{ㅌ} & \ipa{tʰ} & 他 tā & tie & \ja{タ}，加强送气 & \ko{토끼} 兔子\\
+\ko{ㅊ} & \ipa{t͡ɕʰ} & 七 qī & cheap，嘴唇放平 & \ja{チ}，加强送气 & \ko{치마} 裙子\\
+\ko{ㅋ} & \ipa{kʰ} & 咖 kā & key & \ja{カ}，加强送气 & \ko{코} 鼻子\\
+\krgroup{紧音}
+\ko{ㅃ} & \ipa{p͈} & 八 bā，先憋住 & spy 的 p & \ja{いっぱい} 的 \ja{ぱ} & \ko{뿌리} 根\\
+\ko{ㄸ} & \ipa{t͈} & 搭 dā，先憋住 & sty 的 t & \ja{いった} 的 \ja{た} & \ko{또} 又\\
+\ko{ㅉ} & \ipa{t͡ɕ͈} & 鸡 jī，先憋住 & 没有 & \ja{まっちゃ} 的 \ja{ちゃ} & \ko{찌개} 炖菜\\
+\ko{ㄲ} & \ipa{k͈} & 嘎 gā，先憋住 & sky 的 k & \ja{いっかい} 的 \ja{か} & \ko{꼬리} 尾巴\\
+\ko{ㅆ} & \ipa{s͈} & 三 sān，咬紧 & sun & \ja{あっさり} 的 \ja{さ} & \ko{싸다} 便宜\\
+\krgroup{平音，词首}
+\ko{ㅂ} & \ipa{p} & 匹 pǐ，送气减半 & 没有 & \ja{パ}，压低 & \ko{비} 雨\\
+\ko{ㄷ} & \ipa{t} & 塔 tǎ，送气减半 & 没有 & \ja{タ}，压低 & \ko{다리} 腿\\
+\ko{ㅈ} & \ipa{t͡ɕ} & 起 qǐ，送气减半 & 没有 & \ja{チ}，压低 & \ko{자리} 座位\\
+\ko{ㄱ} & \ipa{k} & 卡 kǎ，送气减半 & 没有 & \ja{カ}，压低 & \ko{구두} 皮鞋\\
+\ko{ㅅ} & \ipa{s}、\ipa{ɕ} & 三 sān，放松漏气；西 xī & 没有 & \ja{サ、シ} & \ko{사다} 买\\
+\krgroup{平音，词中}
+\ko{ㅂ} & \ipa{b} & 嘴巴 的“巴” & about & \ja{バ} & \ko{부부} 夫妻\\
+\ko{ㄷ} & \ipa{d} & 我的 的“的” & idea & \ja{ダ} & \ko{지도} 地图\\
+\ko{ㅈ} & \ipa{d͡ʑ} & 姐姐 的后一个字 & magic & \ja{ジ} & \ko{기자} 记者\\
+\ko{ㄱ} & \ipa{ɡ} & 哥哥 的后一个字 & again & \ja{ガ}，不带鼻音 & \ko{가구} 家具\\
+\end{krtab}
+
+\sect[hanja]{从声母认汉字词}
+韩国的编码字集 KS X 1001 收了 4,888 个汉字，去掉因多音重复收录的 268 个，剩 4,620 个。按韩语读音的首字母数一遍，结果很偏：\sidenote{怎么数的}{读音表是 TeX Live 自带的，每个字只算一个读音。下文的“常用字”是其中 3,872 个，它们也在台湾 Big5 字集的常用区里。脚本：tools/hanja\_stat.py}
+
+\begin{krtab}[color=hanja]{LRL}{首字母 & 字数 & 有哪些}
+\ko{ㅊ}、\ko{ㅍ}、\ko{ㅌ} & 338、140、95 & 很常见\\
+\ko{ㅆ} & 2 & \krhan{氏} \ko{씨}，\krhan{雙} \ko{쌍}\\
+\ko{ㅋ}、\ko{ㄲ} & 1、1 & \krhan{快} \ko{쾌}，\krhan{喫} \ko{끽}\\
+\ko{ㄸ}、\ko{ㅃ}、\ko{ㅉ} & 0 & \\
+\end{krtab}
+
+\textbf{规律一}　词首是 \ko{ㅋ}、\ko{ㄲ}、\ko{ㄸ}、\ko{ㅃ}、\ko{ㅆ}、\ko{ㅉ} 的词，几乎都不是汉字词。看到 \ko{토끼}、\ko{커피}，不用去猜汉字。
+
+\textbf{规律二}　普通话 k 开头的字，韩语大多读 \ko{ㄱ}。88 个常用字里，76 个读 \ko{ㄱ}；11 个读 \ko{ㅎ}，例如 \krhan{抗} \ko{항}、\krhan{擴} \ko{확}；只有“快”读 \ko{ㅋ}。日语也是\ja{カ}行：\krhan{考慮} \ko{고려}，\krhan{車庫} \ko{차고}。
+
+\trap{普通话送气，韩语不一定送气：\krhan{地圖} 是 \ko{지도}。反过来也有：\krhan{代表} 是 \ko{대표}。749 个送气声母的常用字里，韩语也送气的只有 37\%。p、t、q、ch、c 开头的字，要一个词一个词记。}
+
+\sect{词汇}
+\begin{krtab}[color=hanja,split]{LLLLLL}{谚文 & 汉字 & 发音 & 日语 & 中文 & 提示}
+\krgroup{看汉字就懂}
+\vocab{2}{A}
+\krgroup{中文和日语说法不同，韩语跟其中一边}
+\vocab{2}{B}
+\end{krtab}
+
+下面这些词没有汉字，只能靠多见几次。
+
+\begin{krtab}[split]{LLLLLLLL}{谚文 & 发音 & 日语 & 中文 & 谚文 & 发音 & 日语 & 中文}
+\vocab[谚文,发音,日语,中文][2]{2}{D}
+\end{krtab}
+
+外来词用 \ko{ㅍ}、\ko{ㅌ}、\ko{ㅋ}、\ko{ㅊ} 写英语的清音，\ko{ㅂ}、\ko{ㄷ}、\ko{ㄱ}、\ko{ㅈ} 写浊音。写法有官方条文：塞音原则上不用紧音字母，所以巴黎写 \ko{파리}，不写 \ko{빠리}。\sidenote{条文}{《外来语标记法》第 1 章第 4 项，韩国文化体育观光部告示。}
+
+\begin{krtab}{LLLLLLLL}{外来词 & 英语 & 日语 & 中文 & 外来词 & 英语 & 日语 & 中文}
+\vocab[谚文,提示,日语,中文][2]{2}{E}
+\end{krtab}
+
+\sect{练习}
+\question{看首字母，说出开头是低还是高，再读出来：\krlist{토끼 가구 스키 아빠 치마 두부 뿌리 파도 기차 시계}}
+\question{只看首字母，挑出肯定不是汉字词的：\krlist{꼬리 피부 카드 태도 뿌리 처리 쿠키 투표}}
+\question{写出 IPA，注意词中的平音：\krlist{구두 바다 기자 토지 비싸다 바쁘다}}
+\question{韩语读什么声母？先猜，再看答案：\krhan{苦}、\krhan{開}、\krhan{可}、\krhan{庫}、\krhan{快}}
+
+\sect{例题}
+\question{韩检 5 級型。「\ja{切手}」的正确写法是哪个？}
+\choices{우포}{우표}{우뾰}{오표}
+\question{韩检 5 級型。「\ja{カード}」的正确写法是哪个？}
+\choices{까드}{가드}{카드}{카두}
+\question{下面哪个词的开头低？}
+\choices{토끼}{스키}{가구}{커피}
+
+\sect[hanja]{阅读：1446 年的说明书}
+\ko{훈민정음} \krhan{訓民正音} 是谚文颁布时的官方文件，用汉文写成。下面三段讲的正是这一课的内容，你不用翻译就能读。
+
+\begin{original}
+\ko{ㄱ}，牙音，如君字初發聲。並書，如虯字初發聲。\ko{ㅋ}，牙音，如快字初發聲。
+
+\ko{ㅋ} 比 \ko{ㄱ}，聲出稍厲，故加畫。\ko{ㄴ} 而 \ko{ㄷ}，\ko{ㄷ} 而 \ko{ㅌ}，\ko{ㅁ} 而 \ko{ㅂ}，\ko{ㅂ} 而 \ko{ㅍ}，\ko{ㅅ} 而 \ko{ㅈ}，\ko{ㅈ} 而 \ko{ㅊ}……其因聲加畫之義皆同。
+
+全淸並書則爲全濁，以其全淸之聲凝則爲全濁也。
+\end{original}
+
+\textbf{加畫}　声音出得更猛，就加一划。这是送气音的来历。\sidenote{术语}{\krhan{牙音} 舌根音\\\krhan{並書} 并排写两遍\\\krhan{全淸} 平音\\\krhan{次淸} 送气音\\\krhan{全濁} 汉语的浊音}
+
+\textbf{並書}　把字母并排写两遍，表示声音“凝”住。这个“凝”字，和喉咙先憋住的感觉对得上。
+
+\textbf{君、虯、快}　用今天的韩语读是 \ko{군}、\ko{규}、\ko{쾌}。\ko{ㅋ} 的例字是“快”，前面数过，今天读 \ko{ㅋ} 的汉字只有它。\ko{ㄲ} 的例字是“虯”，今天却读平音。当时的並書对应汉语的浊音，韩国人实际念汉字时没有这一组音，所以汉字词里几乎见不到紧音字母。
+
+\source{《訓民正音》例义、制字解，1446 年，公版。文本取自维基文库 zh.wikisource.org/wiki/訓民正音，“彂”改排为“發”，“劃”据韩文维基文库改为“畫”。}
+
+\sect{课末重读：词语接龙}
+韩国孩子玩的 \ko{끝말잇기} 就是接龙：用上一个词的最后一个音节，开始下一个词。不看汉字，大声读完。\g{계피}\g{부자}\g{자두}\g{모기}\g{고추}\g{추가}\g{가치}
+
+\begin{krtext}[size=13,lead=24]
+포도 → 도시 → 시계 → 계피 → 피부 → 부자 → 자두 → 두부 → 부모 → 모기 → 기차 → 차고 → 고추 → 추가 → 가치 → 치즈
+\end{krtext}
+
+说到 \ko{치즈} 就赢了，以 \ko{즈} 开头的词很难找。
+
+\sect{答案}
+\begin{krsmall}
+\textbf{练习 1}　高：\ko{토끼、스키、치마、뿌리、파도、시계}。低：\ko{가구、아빠、두부、기차}。\par
+\textbf{2}　\ko{꼬리、카드、뿌리、쿠키}。\par
+\textbf{3}　\ipaof{구두}　\ipaof{바다}　\ipaof{기자}　\ipaof{토지}　\ipaof{비싸다}　\ipaof{바쁘다}。\par
+\textbf{4}　\ko{고、개、가、고} 都是 \ko{ㄱ}，只有 \ko{쾌} 是 \ko{ㅋ}。\par
+\textbf{例题 5}　②，\krhan{郵票}。\par
+\textbf{6}　③，外来词原则上不用 \ko{ㄲ}，英语的 c 是清音。\par
+\textbf{7}　③，平音开头。
+\end{krsmall}
+
+\sect{出处}
+\begin{krsmall}
+Holliday, J. J. (2014). The perceptual assimilation of Korean obstruents by native Mandarin listeners. \textit{The Journal of the Acoustical Society of America} 135(3), 1585–1595.\par
+Jun, S.-A. (2000). K-ToBI (Korean ToBI) labelling conventions, version 3.1. \textit{UCLA Working Papers in Phonetics} 99, 149–173.\par
+Kang, Y. (2014). Voice Onset Time merger and development of tonal contrast in Seoul Korean stops. \textit{Journal of Phonetics} 45, 76–90.\par
+Silva, D. J. (2006). Acoustic evidence for the emergence of tonal contrast in contemporary Korean. \textit{Phonology} 23(2), 287–308.\par
+\end{krsmall}
+
+\writegrid{写一写}{ㅋ ㅌ ㅍ ㅊ ㄲ ㄸ ㅃ ㅆ ㅉ 키 코 또 토끼 꼬리 치마 아빠 피부 뿌리 포도 싸다 커피 쿠키 기차 찌개 바쁘다 예쁘다}
+\end{document}

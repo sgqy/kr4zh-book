@@ -1,0 +1,30 @@
+name: 勘误
+description: 报告韩文、讲解、音标、汉字或版面的错误
+title: "[勘误] 第  课："
+labels: ["勘误"]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: 位置
+      description: 课号和页码，例如“第 12 课第 3 页”
+    validations:
+      required: true
+  - type: textarea
+    id: original
+    attributes:
+      label: 原句
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: 哪里不对，应该怎么改
+      description: 只说“不自然”也可以
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 依据
+      description: 词典条目、语法书、真实用例的链接。母语者的语感也算，请写明

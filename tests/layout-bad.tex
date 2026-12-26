@@ -1,0 +1,31 @@
+% 反例：每一页故意犯一种错，版面检查应当各报一次。用 tests/run.sh 自动比对
+\documentclass{krbook}
+\newcommand\down[1]{\vspace*{#1}\noindent 占位。\par}        % 往下跳，再放一行字
+\newcommand\fil{这一段是填充文字，用来把边栏撑满。}
+\begin{document}
+\lesson{91}{反例}{逐页犯错}{测试}{无}\kroutline{91}{反例}
+% 第 1 页：折行
+\down{160mm}
+\begin{tabular}{@{}lp{20mm}@{}}甲 & 这一格用了会自动折行的列型\\\end{tabular}\newpage
+% 第 2 页：留白
+\down{80mm}\newpage
+% 第 3 页：超宽
+\down{190mm}\hbox{\vrule width 160mm height 2mm}\newpage
+% 第 4 页：孤题
+\down{190mm}\sect{落在页尾的标题}\newpage
+% 第 5 页：边栏放不下
+\sidenote{一}{\fil\fil\fil\fil\fil\fil}%
+\sidenote{二}{\fil\fil\fil\fil\fil\fil}%
+\sidenote{三}{\fil\fil\fil\fil\fil\fil}%
+\sidenote{四}{\fil\fil\fil\fil\fil\fil}%
+\sidenote{五}{\fil\fil\fil\fil\fil\fil}%
+\sidenote{六}{\fil\fil\fil\fil\fil\fil}%
+\sidenote{七}{\fil\fil\fil\fil\fil\fil}%
+\down{200mm}\newpage
+% 第 6 页：超高
+\hbox{\vrule width 5mm height 230mm}\newpage
+% 第 7 页：颜色没有收回
+\down{190mm}\setbox0\hbox{\color{krgram}漏收}\copy0 后面的字会全部变色。\newpage
+% 第 8 页：课末页，空着也不该报
+\down{20mm}
+\end{document}
