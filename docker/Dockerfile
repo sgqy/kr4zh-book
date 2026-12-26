@@ -35,6 +35,8 @@ RUN set -eu; T=/usr/local/texlive/2026; \
 FROM debian:13-slim
 COPY --from=build /out/ /usr/local/
 ENV PATH=/usr/local/texlive/2026/bin/x86_64-linux:/usr/local/bin:/usr/bin:/bin
+# 镜像里没有 fontconfig，字体目录要直接告诉 TeX
+ENV OSFONTDIR=/usr/local/share/fonts
 # 语言表只留英文断词；文件索引直接生成；格式文件当场编出来。全程不需要 perl
 RUN set -eu; T=/usr/local/texlive/2026; \
     index() { (cd "$1" && { echo '% ls-R -- filename database for kpathsea; do not change this line.'; ls -R .; } > ls-R); }; \
