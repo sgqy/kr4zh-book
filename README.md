@@ -53,7 +53,7 @@ PDF 在 `build/l12/l12.pdf`。加 `print` 输出 CMYK 彩印版，加 `mono` 输
 
 ## 报勘误
 
-在 [Issues](https://github.com/sgqy/kr4zh-book/issues) 里选“勘误”，写明课号、原句和你的依据。韩语母语者的意见最有用，只说“这句不自然”也可以。
+在 [Issues](https://github.com/sgqy/kr4zh-book/issues) 里选“报告勘误”，写明课号、原句和你的依据。韩语母语者的意见最有用，只说“这句不自然”也可以。
 
 ## 协议
 
