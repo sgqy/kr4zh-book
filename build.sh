@@ -45,11 +45,12 @@ compile() {
 }
 
 if [ $watch = 0 ]; then compile; exit $?; fi
-last=
+# 和编译开始的时刻比，不和结束的时刻比，编译途中存的盘才不会漏掉
+stamp="build/$name/started"
+rm -f "$stamp"
 while :; do
-  now=$(find "$src" tex data -type f -newer "build/$name/console.txt" 2>/dev/null | head -1)
-  if [ -z "$last" ] || [ -n "$now" ]; then
-    last=1
+  if [ ! -e "$stamp" ] || [ -n "$(find "$src" tex data -type f -newer "$stamp" | head -1)" ]; then
+    touch "$stamp"
     date +%H:%M:%S
     compile || true
   fi

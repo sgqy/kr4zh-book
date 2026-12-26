@@ -1,0 +1,43 @@
+# 每次推送都从头验证：镜像能构建，样课能编出来，版面检查通过。
+name: 编译和版面检查
+on:
+  push:
+    branches: [main]
+    paths: [build.sh, "data/**", "docker/**", "tests/**", "tex/**", "vol*/**", ".github/workflows/build.yml"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      # 镜像只在 docker/ 有改动时重建，免得每次都去 TeX Live 存档站下载
+      - uses: actions/cache@v6
+        id: image
+        with:
+          path: image.tar
+          key: tex-${{ hashFiles('docker/**') }}
+      - name: 构建镜像
+        if: steps.image.outputs.cache-hit != 'true'
+        run: docker build --progress plain -t kr4zh-book docker && docker save kr4zh-book -o image.tar
+      - name: 载入镜像
+        if: steps.image.outputs.cache-hit == 'true'
+        run: docker load -i image.tar
+      - name: 镜像大小
+        run: docker image ls kr4zh-book && docker run --rm --entrypoint sh kr4zh-book -c 'du -sh /usr/local/texlive /usr/local/share/fonts'
+      - name: 编译全部课文
+        run: |
+          rc=0
+          for f in vol*/*.tex; do echo "== $f"; ./build.sh "$f" || rc=1; done
+          exit $rc
+      - name: 版面检查自测
+        run: tests/run.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pdf
+          path: build/*/*.pdf
+          retention-days: 14
