@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """汉字音对应的统计，课文里引用的数字都由这里算出。
 
 数据来自 TeX Live 自带的两个宏包，不用另外下载：

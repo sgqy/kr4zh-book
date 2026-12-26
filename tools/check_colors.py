@@ -1,6 +1,7 @@
 # /// script
 # requires-python = ">=3.10"
 # ///
+# SPDX-License-Identifier: MIT
 """检查 data/colors.tsv：对比度、三类色盲下能否分清、印刷用墨、单色印刷能否看清。
 
 用法：uv run tools/check_colors.py

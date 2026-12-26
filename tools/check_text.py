@@ -1,0 +1,261 @@
+# /// script
+# requires-python = ">=3.10,<3.14"
+# dependencies = ["kiwipiepy==0.26.0"]
+# ///
+# SPDX-License-Identifier: MIT
+"""查课文里有没有没教过的语法和生词。
+
+用法：uv run tools/check_text.py [vol1/l12.tex ...]    不写文件就查所有写好的课
+
+语法：data/grammar.tsv 的“例”是每个形式的短例，去掉第一个词就是这个形式的样子。
+      课文和短例用同一个分词器分析，再逐个比对。形式要在这一课或以前教过，否则要有旁注。
+生词：每个词要在词库里、有旁注、有汉字注音，或者是专名。初级词可能是前面还没写的课要教的，
+      只列出来；超出这一册等级的算错。等级查 ref/lex.db，没有就不分等级。
+生词率：每篇课文里，这一课才出现、又没有汉字可猜的词占多少，按出现次数算。
+不查的：练习里的填空句不完整；\\exno 是错句。
+"""
+import csv
+import glob
+import os
+import re
+import sqlite3
+import sys
+
+from kiwipiepy import Kiwi
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+LEVEL = {"초급": 1, "중급": 2, "고급": 3}
+NAMES = {1: "初级", 2: "中级", 3: "高级", 4: "词表以外"}
+kiwi = Kiwi()
+
+
+def tsv(name):
+    with open(os.path.join(ROOT, "data", name), encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+
+
+# ---------- 分词，并把同一个词尾的几种写法归成一种 ----------
+def norm(form, cls):
+    if cls == "E":
+        for a, b in (("습니", "ᆸ니"), ("는다", "ᆫ다"), ("은", "ᆫ"), ("을", "ᆯ"), ("음", "ᆷ"), ("읍", "ᆸ"), ("으", "")):
+            if form.startswith(a) and form != "으":
+                return b + form[len(a):]
+    if cls == "J":
+        one = {"은": "는", "이": "가", "을": "를", "과": "와", "아": "야"}
+        if form in one:
+            return one[form]
+        return re.sub(r"^(으(?=로)|이(?=나|랑|란|야말로)|은(?=커녕))", lambda m: "는" if m[0] == "은" else "", form)
+    return "것" if form == "거" else form
+
+
+def analyze(text):
+    """返回 [词形, 类别, 标签, 起点, 终点]。类别：E 词尾 J 助词 C 이다 V 用言 N 体言 M 其他词 S 符号"""
+    out = []
+    for t in kiwi.tokenize(text):
+        tag = t.tag.split("-")[0]
+        if tag in ("XSV", "XSA") and out and out[-1][1] in "NM" and out[-1][4] == t.start:  # 공부 + 하다
+            p = out[-1]
+            out[-1] = [p[0] + t.form, "V", "VV", p[3], t.start + t.len]
+            continue
+        cls = ("E" if tag[0] == "E" else "J" if tag[0] == "J" or tag == "XSN" else "C" if tag in ("VCP", "VCN")
+               else "V" if tag[0] == "V" or tag in ("XSV", "XSA") else "N" if tag[0] == "N" or tag == "XR" else "M" if tag[0] in "MI" else "S")
+        if t.form == "게" and out and re.fullmatch("[어이그저]떻|[이그저]렇", out[-1][0]):  # 어떻게、그렇게 是一个副词
+            out[-1] = [out[-1][0] + "게", "M", "MAG", out[-1][3], t.start + t.len]
+            continue
+        out.append([norm(t.form, cls), cls, tag, t.start, t.start + t.len])
+    return out
+
+
+# ---------- 语法形式 ----------
+def patterns():
+    """[(样子, 形式, (册, 课))]，长的在前"""
+    out = {}
+    for r in tsv("grammar.tsv"):
+        for e in filter(None, r["例"].split("、")):
+            m = [tuple(x[:2]) for x in analyze(e) if x[1] != "S"][1:]
+            if len(m) > 1 and m[-1] == ("다", "E"):
+                m.pop()
+            if not m or m[0][1] not in "EJC":
+                sys.exit(f"这个短例认不出来，换一个：{r['形式']} {e} {m}")
+            out.setdefault(tuple(m), (r["形式"], (int(r["册"]), int(r["课"]))))
+    return sorted(((k, *v) for k, v in out.items()), key=lambda x: -len(x[0]))
+
+
+def grammar(ms, pats):
+    """找出一句里的形式：[(形式, 课, 起点, 终点)]，认不出的词尾形式是 None"""
+    keys = [tuple(m[:2]) for m in ms]
+    i = 0
+    while i < len(ms):
+        if ms[i][1] not in "EJC":
+            i += 1
+            continue
+        hit = next((p for p in pats if keys[i:i + len(p[0])] == list(p[0])), None)
+        n = len(hit[0]) if hit else 1
+        if not hit:  # 去掉或添上 요，再不行就找以它开头的形式
+            f, c = keys[i]
+            alt = {(f + "요", c), (f[:-1] if f.endswith("요") else f, c)}
+            hit = next((p for p in pats if len(p[0]) == 1 and p[0][0] in alt), None)
+            hit = hit or min((p for p in pats if p[0][0] == (f, c)), key=lambda p: p[2], default=None)
+        yield (hit[1] if hit else None, hit[2] if hit else None, ms[i][3], ms[i + n - 1][4])
+        i += n
+
+
+# ---------- 从课文源文件里取出韩文 ----------
+def braces(s, i):
+    """s[i] 是 {，返回配对的 } 后面的位置"""
+    depth = 0
+    for j in range(i, len(s)):
+        depth += {"{": 1, "}": -1}.get(s[j], 0)
+        if depth == 0:
+            return j + 1
+    raise ValueError("括号不配对：" + s[i:i + 30])
+
+
+def command(s, name, n):
+    """列出 \\name{..}{..} 的参数和位置"""
+    for m in re.finditer(r"\\" + name + r"(?![a-zA-Z])", s):
+        i, args = m.end(), []
+        for _ in range(n):
+            while s[i:i + 1].isspace():
+                i += 1
+            if s[i:i + 1] != "{":
+                break
+            j = braces(s, i)
+            args.append(s[i + 1:j - 1])
+            i = j
+        if len(args) == n:
+            yield args, m.start(), i
+
+
+def variants(s):
+    """-ㄴ/는다고 → ㄴ다고、는다고；-(으)면 → 면、으면"""
+    s = re.sub(r"[-~\s?.·]", "", s)
+    m = re.search(r"([^/()])/([^/()])|\((.*?)\)", s)
+    if not m:
+        return {s}
+    parts = (m[1], m[2]) if m[1] else ("", m[3])
+    return {v for p in parts for v in variants(s[:m.start()] + p + s[m.end():])}
+
+
+COMPAT = str.maketrans("ㄴㄹㅁㅂ", "ᆫᆯᆷᆸ")
+
+
+class Lesson:
+    def __init__(self, path):
+        with open(path, encoding="utf-8") as f:
+            s = f.read()
+        self.hanja = set(re.findall(r"\{([가-힣]+)\|", s)) | set(re.findall(r"\\krhan\{[^{}]*\}\s*\S?\s*\\ko\{([가-힣]+)\}", s))
+        self.notes, self.forms = set(), set()     # 旁注里的词、旁注里的语法
+        for args, _, _ in command(s, "gform", 2):
+            self.forms |= {v.translate(COMPAT) for v in variants(args[0])}
+        for name, n in (("gphrase", 3), ("g", 1), ("side", 1)):
+            for args, _, _ in command(s, name, n):
+                self.notes |= set(re.findall(r"[가-힣]+", args[0]))
+        self.sentences = []                       # (行号, 句子, 种类)，种类是课文所在小节的标题、例句或题目
+        for m in re.finditer(r"\\begin\{krtext\}(\[.*?\])?(.*?)\\end\{krtext\}", s, re.S):
+            title = [a[-1] for a, i, _ in command(s, r"sect(?:\[\w+\])?", 1) if i < m.start()]
+            self.add(s, m.start(2), m[2], re.sub(r"\\\w+|[{}]", "", title[-1]) if title else "课文")
+        for name in ("ex", "exok"):
+            for args, i, _ in command(s, name, 2):
+                self.add(s, s.index(args[0], i), args[0], "例句")
+        for args, i, _ in command(s, "question", 1):
+            for ko, _, _ in command(args[0], "ko", 1):
+                self.add(s, s.index(ko[0], i), ko[0], "题目")
+        for args, i, _ in command(s, "choices", 4):
+            for a in args:
+                self.add(s, s.index(a, i), a, "题目")
+        self.sentences.sort(key=lambda x: x[0])
+
+    def add(self, s, pos, text, kind):
+        for name, n in (("say", 1), ("gform", 2), ("gphrase", 3), ("sidenote", 2), ("side", 1), ("g", 1)):
+            for args, i, j in reversed(list(command(text, name, n))):
+                text = text[:i] + " " * (j - i) + text[j:]
+        for m in re.finditer(r"[^\n]*?[.?!](?=\s|$)|[^\n]+", text):
+            clean = re.sub(r"\[([^\[\]=]*)=[^\[\]=]*\]", r"\1", m[0])
+            clean = re.sub(r"\{([^{}|]+)\|[^{}]*\}", r"\1", clean)
+            clean = re.sub(r"\s+", " ", re.sub(r"[<>]", "", clean)).strip()
+            if re.search(r"[가-힣]", clean) and "\\" not in clean and (kind != "题目" or clean[-1] in ".?!"):
+                start = pos + m.start() + len(m[0]) - len(m[0].lstrip())
+                self.sentences.append((s.count("\n", 0, start) + 1, clean, kind))
+
+
+def level_of(db, word):
+    levels = [LEVEL.get(r[0], 4) for r in db.execute(
+        "select coalesce(nullif(g.level,''), e.level) from entry e left join grade g on g.entry=e.id where e.word=?"
+        " union all select level from grade where word=? and entry is null", (word, word))]
+    return min(levels, default=4)
+
+
+def check(path, pats, lexicon, db):
+    m = re.search(r"vol(\d)/[lu](\d+)\.tex$", path.replace("\\", "/"))
+    if not m:
+        sys.exit("文件名要像 vol1/l12.tex：" + path)
+    rel, vol, num = m[0], int(m[1]), int(m[2])
+    here, text = (vol, num), Lesson(path)
+    known = {w for w, at in lexicon.items() if at < here}
+    new = {w for w, at in lexicon.items() if at == here}
+    bad, used, words, rate = [], {}, {}, {}
+    for line, s, kind in text.sentences:
+        ms, inside = analyze(s), []
+        for form, at, a, b in grammar(ms, pats):
+            piece = s[a:b]
+            inside.append((a, b))
+            eojeol = s[s.rfind(" ", 0, a) + 1:(s + " ").find(" ", b)].strip(".,?!‘’“”")
+            noted = any(n in eojeol for n in text.notes if len(n) > 1) or any(
+                x[0] in v for x in ms if x[3] >= a and x[4] <= b and x[1] in "EJ" for v in text.forms)
+            if form:
+                used.setdefault(form, at)
+            if (not form or at > here) and not noted:
+                bad.append(f"  第 {line} 行  {piece or eojeol}（{eojeol}）：" + (f"第 {at[0]} 册第 {at[1]} 课才教 {form}" if form else "语法表里没有这个词尾") + f"  {s}")
+        # 生词按空格分开的一段一段查，先看整段的词，再看拆开的词
+        for m in re.finditer(r"\S+", s):
+            part = [x for x in ms if x[1] in "VNM" and m.start() <= x[3] < m.end() and x[2] not in ("NNP", "SN")
+                    and not any(a <= x[3] and x[4] <= b for a, b in inside)]
+            if not part:
+                continue
+            whole = "".join(x[0] for x in part) + ("다" if part[-1][1] == "V" else "")
+            for w in [whole] if whole in known | new | text.notes else [x[0] + ("다" if x[1] == "V" else "") for x in part]:
+                forms = {w, w[:-2]} if w.endswith("하다") else {w, w[:-1] + "다"} if re.search("[떻렇]게$", w) else {w}
+                count = rate.setdefault(kind, [0, 0])
+                count[0] += 1
+                if forms & known or any(f == h or len(f) > 1 and f in h for f in forms for h in text.hanja):
+                    continue
+                if forms & new or any(f == n or len(f) > 1 and f in n for f in forms for n in text.notes):
+                    count[1] += 1
+                    continue
+                words.setdefault(w, (line, s, forms))
+    print(f"{rel}：{len(text.sentences)} 句，用到 {len(used)} 个语法形式")
+    print("  生词率：" + "，".join(f"{k} {100 * n / total:.0f}%" for k, (total, n) in rate.items() if k not in ("例句", "题目")))
+    for b in bad:
+        print(b)
+    groups = {}
+    for w, (line, s, forms) in words.items():
+        lv = min((level_of(db, f) for f in forms), default=4) if db else None
+        if lv is not None and lv > vol:
+            bad.append(w)
+            print(f"  第 {line} 行  {w}：{NAMES[lv]}词，词库和旁注里都没有  {s}")
+        else:
+            groups.setdefault(lv, []).append(w)
+    for lv, ws in sorted(groups.items(), key=lambda x: x[0] or 0):
+        print(f"  前面的课要教的{NAMES.get(lv, '')}词 {len(ws)} 个：" + " ".join(ws))
+    return len(bad)
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    files = [os.path.abspath(f) for f in sys.argv[1:]] or sorted(glob.glob(os.path.join(ROOT, "vol*", "[lu][0-9]*.tex")))
+    path = os.path.join(ROOT, "ref", "lex.db")
+    db = sqlite3.connect(path) if os.path.exists(path) else None
+    if not db:
+        print("没有 ref/lex.db，不分等级。建库：python tools/build_lexdb.py")
+    lexicon = {}
+    for r in tsv("lexicon.tsv"):
+        lexicon.setdefault(r["谚文"], (int(r["册"]), int(r["课"])))
+    pats = patterns()
+    bad = sum(check(f, pats, lexicon, db) for f in files)
+    print(f"共 {bad} 处要改" if bad else "没有问题")
+    return bad
+
+
+if __name__ == "__main__":
+    sys.exit(1 if main() else 0)

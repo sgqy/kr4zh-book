@@ -1,0 +1,34 @@
+% 扉页和背面的版权页，三册和附册共用
+\begingroup\thispagestyle{empty}\parindent0pt\fboxsep0pt
+\newcommand\bigcell[2]{\hbox to44pt{\hss\vbox{\halign{\hfil##\hfil\cr
+  {\kosetup\kosans\fontsize{17pt}{17pt}\selectfont\color{krhanja}\vrule width0pt height15pt depth3pt #2}\cr
+  {\kosetup\kosans\bfseries\fontsize{40pt}{40pt}\selectfont\color{krslate}\vrule width0pt height39pt depth7pt #1}\cr}}\hss}}
+\vspace*{30mm}
+\hbox{\bigcell{한}{韓}\bigcell{국}{國}\bigcell{어}{語}}
+\vspace{9mm}
+{\color{krslate}\hrule height1.2mm}
+\vspace{7mm}
+{\sffamily\bfseries\fontsize{40pt}{48pt}\selectfont\color{krslate}韩语DLC\par}
+\vspace{2.5mm}
+{\fontsize{13pt}{20pt}\selectfont 写给懂日语的中文读者\par}
+\vspace{44mm}
+{\sffamily\bfseries\fontsize{23pt}{30pt}\selectfont\krvolname\par}
+\vspace{1.5mm}
+{\fontsize{13pt}{20pt}\selectfont\krvoltopic\par}
+\vfill
+{\fontsize{10pt}{15pt}\selectfont kr4zh-book\hfill\number\year\,年\,\number\month\,月\par}
+\endgroup\clearpage
+\begingroup\thispagestyle{empty}\null\vfill
+\begin{krsmall}
+\textbf{《韩语DLC》\krvolname}\quad \krvoltopic\par
+编写：kr4zh-book 编写者\quad 编译日期：\krdate\par
+\krprogress\par
+\addvspace{2.6mm}
+\textbf{内容}\quad 按知识共享“署名 4.0 国际”协议（CC BY 4.0）公开。可以复制、分发、改编和印刷，也可以商用，条件是署名：写明书名、编写者（kr4zh-book 编写者）、仓库网址和协议，有改动要说明。\par
+\ifnum\krvol>0 \textbf{别人的作品}\quad 书里收录或改写的材料保留原来的协议，逐篇列在书末“材料出处”。转载这些部分时，要连同出处一起写上。\par\fi
+\textbf{排版程序和脚本}\quad 按 MIT 协议公开。\par
+\textbf{字体}\quad Noto Serif CJK、Noto Sans CJK 和 Charis SIL，都按 SIL Open Font License 1.1 授权。\par
+\addvspace{2.6mm}
+源文件、最新版本和勘误：\krurl{https://github.com/sgqy/kr4zh-book}\par
+\end{krsmall}
+\endgroup\clearpage

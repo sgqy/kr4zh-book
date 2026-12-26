@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """反查编译实际用到的 TeX Live 宏包，更新 docker/packages.txt 时用。
 
 在装有全量 TeX Live 的容器里跑：
@@ -10,7 +11,7 @@ import sys
 
 ROOT = "/usr/local/texlive/2026"
 # .fls 里看不到的：引擎本体、路径库、格式文件的原料、安装时必需的配置
-ALWAYS = {"luahbtex", "luatex", "kpathsea", "texlive.infra", "tex-ini-files", "latex", "latexconfig",
+ALWAYS = {"luahbtex", "kpathsea", "tex-ini-files", "latex", "latexconfig",
           "l3kernel", "unicode-data", "hyphen-base", "cm", "latex-fonts", "lm",
           "babel", "firstaid", "pdftex",  # 编 lualatex 格式文件要用
           "metapost", "charissil"}        # luamplib 和 luaotfload 自己找文件，不进 .fls
@@ -34,7 +35,8 @@ for name in sys.argv[1:]:
         if m:
             pkg = owner.get(m.group(2))
             (need if pkg else unknown).add(pkg or m.group(2))
-need = {p.split(".x86_64")[0] for p in need}
+# 最后两个由安装程序自己装，不用写进清单
+need = {p.split(".x86_64")[0] for p in need} - {"luatex", "texlive.infra"}
 print("\n".join(sorted(need)))
 for u in sorted(unknown):
     print("找不到所属宏包：", u, file=sys.stderr)

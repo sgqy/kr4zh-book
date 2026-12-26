@@ -1,4 +1,5 @@
--- 《韩语DLC》版式的 Lua 部分：韩文标记、注音、颜色、边栏排布、出页检查
+-- SPDX-License-Identifier: MIT
+-- 《韩语DLC》版式的 Lua 部分：韩文标记、注音、颜色、边栏排布、出页检查、大纲数据、索引
 local M = {
   out = "screen",      -- screen 彩色屏幕版 / print 彩色印刷版 / mono 单色印刷版
   level = 3,           -- 颜色用量：3 最多，0 只剩标题
@@ -21,6 +22,7 @@ local RUNNING = -1073741824
 local MM = tex.sp("1mm")
 local BP = tex.sp("1bp")
 local UID = luatexbase.new_whatsit("krbook")
+local XID = luatexbase.new_whatsit("krbook.index")
 
 -- ---------- 小工具 ----------
 local function readfile(name)
@@ -255,7 +257,7 @@ end
 
 -- 词表的一格
 local cells = {
-  ["谚文"] = function(r) return "\\krword{" .. r["谚文"] .. "}" end,
+  ["谚文"] = function(r) return "\\krx{w}{" .. r["谚文"] .. "}\\krword{" .. r["谚文"] .. "}" end,
   ["汉字"] = function(r) return r["汉字"] == "" and "" or ("\\krhan{" .. r["汉字"] .. "}") end,
   ["发音"] = function(r) return "\\ipa{" .. M.ipa(r["发音"]:match("^[^/]+") or r["谚文"]) .. "}" end, -- 有两种读音时用第一种
   ["日语"] = function(r)
@@ -269,7 +271,7 @@ function M.vocab(lesson, group, fields, cols)
   local names, items = {}, {}
   for f in (fields or "谚文,汉字,发音,日语,中文,提示"):gmatch("[^,]+") do names[#names + 1] = f end
   for _, r in ipairs(M.lex()) do
-    if r["课"] == lesson and r["分组"] == group then
+    if tonumber(r["册"]) == M.vol and r["课"] == lesson and r["分组"] == group then
       local t = {}
       for i, f in ipairs(names) do t[i] = cells[f] and cells[f](r) or r[f] end
       items[#items + 1] = table.concat(t, "&")
@@ -445,9 +447,26 @@ local function place_notes(notes, blocks, top, bottom)
   return ok
 end
 
+-- ---------- 索引的页码 ----------
+-- \krx 在正文里放一个看不见的记号，出页时记下它落在哪一页
+M.xmarks, M.xpages = {}, { w = {}, g = {}, u = {}, t = {} }
+function M.xmark(kind, key)
+  if M.dry then return end
+  M.xmarks[#M.xmarks + 1] = { kind = kind, key = key }
+  local w = node.new(WHATSIT, USERDEF)
+  w.user_id, w.type, w.value = XID, 100, #M.xmarks
+  node.write(w)
+end
+function M.seen(id)
+  local x = M.xmarks[id]
+  local t = M.xpages[x.kind][x.key] or {}
+  if t[#t] ~= tex.count[0] then t[#t + 1] = tex.count[0] end
+  M.xpages[x.kind][x.key] = t
+end
+
 -- ---------- 出页检查 ----------
 M.report = {}
-local page = 0
+local page = ""
 local function log(kind, msg)
   M.report[#M.report + 1] = { kind = kind, page = page, msg = msg }
 end
@@ -527,6 +546,8 @@ local function walk(b, x, y, st)
         if h + d > 0 then st.ink(cx, cx + n.width, y - h, y + d, n) end
       elseif n.id == WHATSIT and n.subtype == USERDEF and n.user_id == UID then
         st.notes[#st.notes + 1] = { id = n.value, y = y, box = M.notes[n.value].box }
+      elseif n.id == WHATSIT and n.subtype == USERDEF and n.user_id == XID then
+        M.seen(n.value)
       end
       cx = cx + advance(n, b)
     end
@@ -537,7 +558,9 @@ local function walk(b, x, y, st)
         local full = node.get_attribute(n, M.fullattr)
         if full and full > 0 and not st.infull then
           if st.even then n.shift = n.shift - st.offset end
-          if n.height + n.depth > 0 then st.blocks[#st.blocks + 1] = { cy, cy + n.height + n.depth } end
+          -- 右页上，内容没有伸进边栏的就不用避开
+          local w = math.max(n.width, n.id == HLIST and n.list and (node.dimensions(n.list)) or 0)
+          if n.height + n.depth > 0 and (st.even or w > st.tw + BP) then st.blocks[#st.blocks + 1] = { cy, cy + n.height + n.depth } end
           st.infull = true
           walk(n, x + n.shift, cy + n.height, st)
           st.infull = false
@@ -555,14 +578,16 @@ local function walk(b, x, y, st)
         cy = cy + n.kern
       elseif n.id == WHATSIT and n.subtype == USERDEF and n.user_id == UID then
         st.notes[#st.notes + 1] = { id = n.value, y = cy + 8 * BP, box = M.notes[n.value].box }
+      elseif n.id == WHATSIT and n.subtype == USERDEF and n.user_id == XID then
+        M.seen(n.value)
       end
     end
   end
 end
 
 local function shipout(root)
-  page = tex.count["c@page"] or tex.count[0]
-  local even = tex.count[0] % 2 == 0 and M.out ~= "screen"
+  page = (M.infront and "前 " or "") .. tex.count[0]
+  local even = tex.count[0] % 2 == 0
   local left = even and tex.dimen["evensidemargin"] or tex.dimen["oddsidemargin"]
   local top = tex.dimen["topmargin"] + tex.dimen["headheight"] + tex.dimen["headsep"]
   local bottom = top + tex.dimen["textheight"]
@@ -571,7 +596,7 @@ local function shipout(root)
   local lo = even and left - offset or left
   local hi = lo + tex.dimen["fullw"]
   local last, over, lasthead = top, 0, false
-  local st = { notes = {}, blocks = {}, even = even, offset = offset }
+  local st = { notes = {}, blocks = {}, even = even, offset = offset, tw = tw }
   function st.ink(x1, x2, y1, y2, n)
     if y2 < top or y1 > bottom + 10 * BP then return end
     if y2 > last + BP then
@@ -594,6 +619,7 @@ local function shipout(root)
     local nx = even and left - offset or left + tw + tex.dimen["krmarginsep"]
     table.sort(st.notes, function(a, b) return (a.top or 0) < (b.top or 0) end)
     local v = node.new(VLIST)
+    v.dir = "TLT"
     local head, tail, cur = nil, nil, 0
     for _, n in ipairs(st.notes) do
       if n.top then
@@ -726,6 +752,474 @@ function M.splittable(boxnum, full)
     i = j + 1
   end
   for _, r in ipairs(head) do node.flush_list(r.box) end
+end
+
+-- ---------- 数据表里的文字：自动套用字体 ----------
+-- 谚文用韩文字体；谚文后面空一格、字数相同的汉字当作它的汉字写法，标靛蓝；
+-- 「…」里是日语；[…] 里是读音；**…** 加粗
+local function hangul(c) return c and (c >= 0xAC00 and c <= 0xD7A3 or c >= 0x3131 and c <= 0x318E) end
+local function han(c) return c and (c >= 0x4E00 and c <= 0x9FFF or c >= 0x3400 and c <= 0x4DBF or c >= 0xF900 and c <= 0xFAFF) end
+local function kana(c) return c and c >= 0x3041 and c <= 0x30FF end
+local LEAD = { ["-"] = true, ["("] = true, N = true }
+local JOIN = {}
+for _, c in ipairs(chars(" -()/·~,.!?'‘’:：…")) do JOIN[c] = true end
+local ESC = { ["%"] = "\\%", ["&"] = "\\&", ["#"] = "\\#", ["_"] = "\\_", ["$"] = "\\$", ["{"] = "\\{", ["}"] = "\\}", ["~"] = "\\string~" }
+local function esc(s) return (s:gsub("[%%&#_$~]", ESC)) end
+-- 语法形式。“·-”连写会粘成一团，圆点两边空开一点
+local function form(s) return (esc(s):gsub("·%-", "\\kern.22em·\\kern.22em-")) end
+function M.form(s) tex.sprint(form(s)) end
+
+function M.mix(s, ko)
+  ko = ko or "\\ko"
+  s = s:gsub("%*%*(.-)%*%*", "\1%1\2")
+  local ch, cp, out, i = chars(s), {}, {}, 1
+  for k, c in ipairs(ch) do cp[k] = utf8.codepoint(c) end
+  local function find(c, from)
+    for k = from, #ch do if ch[k] == c then return k end end
+  end
+  local function put(x) out[#out + 1] = x end
+  while i <= #ch do
+    local c, k = ch[i], i
+    while LEAD[ch[k]] and k - i < 3 do k = k + 1 end
+    if c == "\1" then put("\\textbf{") i = i + 1
+    elseif c == "\2" then put("}") i = i + 1
+    elseif c == "「" and find("」", i) then
+      local j = find("」", i)
+      put("「\\ja{" .. esc(table.concat(ch, "", i + 1, j - 1)) .. "}」")
+      i = j + 1
+    elseif c == "[" and find("]", i) then
+      local j = find("]", i)
+      local t = table.concat(ch, "", i + 1, j - 1)
+      put(hangul(cp[i + 1]) and "\\krpron{" .. t .. "}" or "\\ipa{" .. t .. "}")
+      i = j + 1
+    elseif hangul(cp[k]) then
+      local last, m, open, n = k, k + 1, 0, 0
+      while m <= #ch do
+        if hangul(cp[m]) then last = m
+        elseif not JOIN[ch[m]] or m - last > 3 then break end
+        m = m + 1
+      end
+      local seg, first = 0, nil
+      for q = i, last do
+        if ch[q] == "(" then open = open + 1 elseif ch[q] == ")" then open = open - 1 end
+        if ch[q] == "·" then first, seg = first or seg, 0
+        elseif cp[q] >= 0xAC00 and cp[q] <= 0xD7A3 then n, seg = n + 1, seg + 1 end
+      end
+      if first and first == seg then n = seg end   -- “양·량 量”，一个字两种读法
+      while ch[last + 1] and (ch[last + 1] == ")" and open > 0 or ch[last + 1]:find("^[%-?!]$")) do
+        if ch[last + 1] == ")" then open = open - 1 end
+        last = last + 1
+      end
+      put(ko .. "{" .. esc(table.concat(ch, "", i, last)) .. "}")
+      i = last + 1
+      -- 紧跟着的汉字写法
+      local e = i + 1
+      while han(cp[e]) do e = e + 1 end
+      if n > 0 and ch[i] == " " and e - i - 1 == n then
+        put("\\hskip.25em\\krhan{" .. table.concat(ch, "", i + 1, e - 1) .. "}")
+        i = e
+      end
+    elseif han(cp[i]) and not han(cp[i - 1]) and not han(cp[i + 1]) and ch[i + 1] == " "
+      and cp[i + 2] and cp[i + 2] >= 0xAC00 and cp[i + 2] <= 0xD7A3 and ch[i + 3] == "·" then
+      put("\\krhan{" .. c .. "}") i = i + 1       -- “樂 락·악”这种一字多音
+    elseif kana(cp[i]) then
+      local j = i
+      while kana(cp[j + 1]) do j = j + 1 end
+      put("\\ja{" .. table.concat(ch, "", i, j) .. "}")
+      i = j + 1
+    else
+      put(esc(c)) i = i + 1
+    end
+  end
+  return table.concat(out)
+end
+
+-- ---------- 大纲：data/units.tsv、parts.tsv、tests.tsv、grammar.tsv ----------
+M.vol = 1
+local DIGITS = { "一", "二", "三", "四", "五", "六", "七", "八", "九" }
+local cache = {}
+local function rows(name)
+  if not cache[name] then
+    cache[name] = {}
+    for _, r in ipairs(M.tsv(name)) do
+      if tonumber(r["册"]) == M.vol then cache[name][#cache[name] + 1] = r end
+    end
+  end
+  return cache[name]
+end
+local function pick(name, col, value)
+  for _, r in ipairs(rows(name)) do if r[col] == value then return r end end
+  tex.error(name .. " 里没有第 " .. M.vol .. " 册的 " .. value)
+  return setmetatable({}, { __index = function() return "" end })
+end
+local function set(name, value) token.set_macro(name, value, "global") end
+local function out(...) tex.print(table.concat({ ... })) end
+
+-- 镜像里的时钟是 UTC，编译日期由 build.sh 传进来
+local y, m, d = (os.getenv("KR_DATE") or ""):match("^(%d+)%-(%d+)%-(%d+)$")
+if y then tex.year, tex.month, tex.day = tonumber(y), tonumber(m), tonumber(d) end
+
+local volume
+function M.set_volume(v)
+  M.vol, cache = v, {}
+  volume = pick("volumes.tsv", "册", tostring(v))
+  set("krvol", tostring(v))
+  set("krvolname", volume["册名"])
+  set("krvoltopic", volume["内容"])
+  set("krvollevel", volume["学完的程度"])
+  set("kr@hbook", "韩语DLC\\quad " .. volume["册名"])
+end
+function M.unitname(n) return "第 " .. n .. (M.vol == 1 and " 课" or " 单元") end
+-- 测试用：临时换掉一课的标题等
+function M.define_unit(n, title, sub, goal, pre)
+  local u = pick("units.tsv", "课", n)
+  u["标题"], u["副标题"], u["学完能做"], u["要先会"] = title, sub, goal, pre
+end
+
+local current
+function M.open_unit(n)
+  local u, k = pick("units.tsv", "课", n), tonumber(n)
+  current = u
+  M.seen_hanja, M.seen_sound = {}, {}
+  -- 颜色和注音随册撤掉
+  if M.vol == 1 then M.level, M.hanja = k <= 13 and 3 or 2, k <= 20 and "all" or "first"
+  elseif M.vol == 2 then M.level, M.hanja = 1, k <= 7 and "first" or "hard"
+  else M.level, M.hanja = 0, "none" end
+  set("kr@uname", M.unitname(n))
+  set("kr@uplain", M.unitname(n) .. " " .. u["标题"])
+  set("kr@utitle", M.mix(u["标题"], "\\kohead"))
+  set("kr@usub", M.mix(u["副标题"]))
+  set("kr@ugoal", M.mix(u["学完能做"]))
+  set("kr@upre", M.mix(u["要先会"]))
+  set("kr@ufail", "")
+end
+
+function M.open_test(n)
+  local t = pick("tests.tsv", "编号", n)
+  M.level = 0
+  set("kr@uname", t["标题"])
+  set("kr@uplain", t["标题"])
+  set("kr@utitle", M.mix(t["标题"]))
+  set("kr@usub", M.mix(t["范围"]))
+  set("kr@ugoal", M.mix(t["题量"]))
+  set("kr@upre", M.mix(t["过关线"]))
+  set("kr@ufail", M.mix(t["没过关"]))
+end
+
+local function between(name, col, p)
+  local t = {}
+  for _, r in ipairs(rows(name)) do
+    local k = tonumber(r[col])
+    if k >= tonumber(p["起"]) and k <= tonumber(p["止"]) then t[#t + 1] = r end
+  end
+  return t
+end
+
+local function range(p) return "第 " .. p["起"] .. "～" .. p["止"] .. (M.vol == 1 and " 课" or " 单元") end
+function M.open_part(n)
+  local p = pick("parts.tsv", "部", n)
+  set("kr@pname", "第" .. DIGITS[tonumber(n)] .. "部分")
+  set("kr@ptitle", p["标题"])
+  set("kr@pintro", M.mix(p["说明"]))
+  set("kr@prange", range(p))
+  set("kr@pcount", tostring(#between("units.tsv", "课", p) + #between("tests.tsv", "接在", p)))
+end
+
+local function unitfile(n) return string.format("vol%d/%s%02d.tex", M.vol, M.vol == 1 and "l" or "u", n) end
+local function testfile(n) return string.format("vol%d/t%s.tex", M.vol, n) end
+local function written(f) return kpse.find_file(f, "tex") ~= nil end
+
+function M.units_all()
+  for _, p in ipairs(rows("parts.tsv")) do
+    out("\\krpart{", p["部"], "}")
+    for _, u in ipairs(between("units.tsv", "课", p)) do
+      local f = unitfile(u["课"])
+      out(written(f) and "\\input{" .. f .. "}" or "\\krcard{" .. u["课"] .. "}")
+      for _, t in ipairs(rows("tests.tsv")) do
+        if t["接在"] == u["课"] then
+          local g = testfile(t["编号"])
+          out(written(g) and "\\input{" .. g .. "}" or "\\krtestcard{" .. t["编号"] .. "}")
+        end
+      end
+    end
+  end
+end
+
+-- 前言里的分册表
+function M.volumes()
+  for _, v in ipairs(M.tsv("volumes.tsv")) do
+    tex.sprint("\\textbf{" .. v["册名"] .. "}&" .. v["内容"] .. "&" .. v["规模"] .. "&" .. v["学完的程度"] .. "\\\\")
+  end
+end
+
+-- 数据表里符合条件的行数。cond 写成“列=值,列=值”，“列=”是这一列空着；cond 空着就数全部
+function M.count(name, cond)
+  local want, n = {}, 0
+  for col, v in cond:gmatch("([^=,]+)=([^=,]*)") do want[col] = v end
+  for _, r in ipairs(M.tsv(name)) do
+    local ok = true
+    for col, v in pairs(want) do ok = ok and r[col] == v end
+    if ok then n = n + 1 end
+  end
+  tex.sprint(tostring(n))
+end
+
+-- 附册里的来源表：可收录 3 篇以上，或者只给网址 10 篇以上的来源
+function M.ledger()
+  local by, list = {}, {}
+  for _, r in ipairs(M.tsv("sources.tsv")) do
+    local s = by[r["来源"]]
+    if not s then
+      s = { name = r["来源"], ok = 0, link = 0, lic = {} }
+      s.shown = s.name:gsub("（.-）", function(x) return #chars(x) > 7 and "" or x end):gsub("：Korean in South Korea", "")
+      by[s.name], list[#list + 1] = s, s
+    end
+    if r["状态"] == "可用" or r["状态"] == "已用" then s.ok = s.ok + 1
+    elseif r["状态"] == "外链" then s.link = s.link + 1 end
+    local l = r["协议"]:gsub("“이용허락범위 제한 없음”", "“无限制”"):gsub("公共数据门户标", "公共数据"):gsub("著作权法第24条之2：.*", "正文可自由利用"):gsub("（.*", ""):gsub("，.*", ""):gsub("；.*", ""):gsub("KOGL%-(%d)", "KOGL 第 %1 类型"):gsub("^CC%-", "CC "):gsub("%-(%d)", " %1")
+    s.lic[l] = (s.lic[l] or 0) + 1
+  end
+  table.sort(list, function(a, b) return a.ok > b.ok or a.ok == b.ok and (a.link > b.link or a.link == b.link and a.name < b.name) end)
+  for _, s in ipairs(list) do
+    if s.ok >= 3 or s.link >= 10 then
+      local best
+      for l, n in pairs(s.lic) do if not best or n > s.lic[best] or n == s.lic[best] and l < best then best = l end end
+      tex.sprint(M.mix(s.shown) .. "&" .. M.mix(best) .. "&" .. (s.ok > 0 and s.ok or "") .. "&" .. (s.link > 0 and s.link or "") .. "\\\\")
+    end
+  end
+end
+
+-- 还有几课没写；第二个返回值是写好的课号
+function M.unwritten()
+  local n, done = 0, {}
+  for _, u in ipairs(rows("units.tsv")) do
+    n = n + 1
+    if written(unitfile(u["课"])) then done[#done + 1] = u["课"] end
+  end
+  return n - #done, done
+end
+
+-- 版权页上的进度
+function M.progress()
+  local left, done = M.unwritten()
+  if left == 0 then return end
+  local n, kind = left + #done, M.vol == 1 and " 课" or " 个单元"
+  tex.sprint("这一册一共 " .. n .. kind .. "，" .. (#done == 0 and "都还没有写" or "目前只写好了第 " .. table.concat(done, "、") .. (M.vol == 1 and " 课" or " 单元"))
+    .. "。没写的先放一张计划卡片，列出要教什么、读什么。")
+end
+
+-- 计划卡片
+local function row(t, label, text)
+  if text ~= "" then t[#t + 1] = "\\krrow{" .. label .. "}{" .. text .. "}" end
+end
+-- 换页时，标题下面和下一页开头都至少有两行
+local function flush(t)
+  for i, r in ipairs(t) do out(r, (i == 1 or i == #t - 1) and "\\nobreak" or "") end
+end
+local function forms(n, way)
+  local t = {}
+  for _, g in ipairs(rows("grammar.tsv")) do
+    if g["课"] == n and (not way or g["讲法"] == way) then t[#t + 1] = "\\krform{" .. form(g["形式"]) .. "}{" .. esc(g["日语"]) .. "}" end
+  end
+  return table.concat(t, "\\krformsep ")
+end
+function M.card(n)
+  local u, t = pick("units.tsv", "课", n), {}
+  row(t, "学完能做", M.mix(u["学完能做"]))
+  row(t, "要先会", M.mix(u["要先会"]))
+  row(t, "内容", M.mix(u["内容"]))
+  if M.vol == 1 then
+    row(t, "直接平移", forms(n, "平移"))
+    row(t, "展开讲", forms(n, "展开"))
+  else
+    row(t, "语法", forms(n))
+  end
+  row(t, "汉字", M.mix(u["汉字线"]))
+  row(t, "精读", M.mix(u["精读"]))
+  row(t, M.vol == 1 and "阅读" or "泛读", M.mix(u["阅读"]))
+  row(t, "网上延伸", M.mix(u["延伸"]))
+  flush(t)
+end
+function M.testcard(n)
+  local u, t = pick("tests.tsv", "编号", n), {}
+  row(t, "题量", M.mix(u["题量"]))
+  row(t, "过关", M.mix(u["过关线"]))
+  row(t, "没过关", M.mix(u["没过关"]))
+  flush(t)
+end
+
+-- ---------- 目录 ----------
+local GRAY = "krslate!72"
+local function tocrow(...) tex.print(luatexbase.registernumber("catcodetable@atletter"), table.concat({ ... })) end
+function M.tocpart(n, pg)
+  local p = pick("parts.tsv", "部", n)
+  tocrow("\\kr@tocpart{第", DIGITS[tonumber(n)], "部分}{\\krgoto{krp", n, "}{", p["标题"], "}}{", range(p), "}")
+end
+local units_listed -- 课都列完了，后面的是书末各节，前面加一条“书末”
+function M.tocchap(title, pg)
+  if units_listed then tocrow("\\kr@tocpart{\\textbf{书末}}{}{}") units_listed = false end
+  tocrow("\\kr@tocrow{}{\\normalfont ", title, "}{}{", pg, "}{krslate}")
+end
+function M.tocunit(n, pg)
+  local u = pick("units.tsv", "课", n)
+  units_listed = true
+  local gray = written(unitfile(n)) and "black" or GRAY
+  tocrow("\\kr@tocrow{", n, "}{\\krgoto{kru", n, "}{\\textbf{", M.mix(u["标题"], "\\kohead"), "}\\hskip.8em{\\fontsize{8pt}{12pt}\\selectfont ",
+    M.mix(u["副标题"]), "}}}{", M.mix(u["学完能做"]), "}{", pg, "}{", gray, "}")
+end
+function M.toctest(n, pg)
+  local t = pick("tests.tsv", "编号", n)
+  tocrow("\\kr@tocrow{测}{\\krgoto{krt", n, "}{\\textbf{", M.mix(t["标题"]), "}}}{", M.mix(t["范围"]), "}{", pg, "}{", written(testfile(n)) and "black" or GRAY, "}")
+end
+
+-- ---------- 书末索引 ----------
+-- 韩语词典的字母顺序和 Unicode 顺序一致；单独的 ㄴ、ㄹ、ㅂ 排在同一声母的最前面
+local FIRST = { [0x3131] = 0, [0x3134] = 2, [0x3137] = 3, [0x3139] = 5, [0x3141] = 6, [0x3142] = 7, [0x3145] = 9, [0x3147] = 11, [0x3148] = 12, [0x314A] = 14, [0x314B] = 15, [0x314C] = 16, [0x314D] = 17, [0x314E] = 18, [0x3161] = 11 }
+local HEADS = chars("ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ")
+local function sortkey(s)
+  local t = {}
+  for _, c in utf8.codes(s) do
+    if c >= 0xAC00 and c <= 0xD7A3 then t[#t + 1] = string.format("%06d", c * 2)
+    elseif FIRST[c] then t[#t + 1] = string.format("%06d", (0xAC00 + FIRST[c] * 588) * 2 - 1) end
+  end
+  return table.concat(t)
+end
+local function headof(key) return HEADS[(math.tointeger(math.ceil(tonumber(key:sub(1, 6)) / 2)) - 0xAC00) // 588 + 1] end
+local function listing(items, headed)
+  table.sort(items, function(a, b) return a.key < b.key or (a.key == b.key and a.text < b.text) end)
+  local last
+  for _, it in ipairs(items) do
+    local h = headed and headof(it.key)
+    if h ~= last then out("\\kridxhead{", h, "}") last = h end
+    out("\\kridx{", it.text, "}{", it.page or "", "}")
+  end
+  if #items == 0 then out("\\krnone{写好课文以后自动生成。}") end
+end
+M.index_columns = { w = 3, g = 2, h = 2 }
+M.index = {}
+function M.index.w()
+  local t = {}
+  for _, r in ipairs(M.lex()) do
+    local pg = M.xpages.w[r["谚文"]]
+    if pg then
+      local h = r["汉字"] ~= "" and "\\hskip.35em\\krhan{" .. r["汉字"] .. "}" or ""
+      t[#t + 1] = { key = sortkey(r["谚文"]), text = "\\ko{" .. r["谚文"] .. "}" .. h, page = table.concat(pg, "、") }
+    end
+  end
+  listing(t, true)
+end
+function M.index.g()
+  local t = {}
+  for _, g in ipairs(rows("grammar.tsv")) do
+    local pg = M.xpages.g[g["形式"]] or M.xpages.u[g["课"]] or {}
+    t[#t + 1] = { key = sortkey((g["形式"]:gsub("%(으%)", ""):gsub("（.-）", ""))), text = "{\\color{krgram}\\ko{" .. form(g["形式"]) .. "}}\\hskip.6em\\ja{" .. esc(g["日语"]) .. "}", page = table.concat(pg, "、") }
+  end
+  listing(t, true)
+end
+function M.index.h()
+  local by, t = {}, {}
+  for _, r in ipairs(M.lex()) do
+    if M.xpages.w[r["谚文"]] and r["汉字"] ~= "" then
+      local h, k = chars(r["汉字"]), chars(r["谚文"])
+      for i, c in ipairs(h) do
+        if k[i] and han(utf8.codepoint(c)) then
+          local id = k[i] .. c
+          by[id] = by[id] or { ko = k[i], han = c, words = {} }
+          table.insert(by[id].words, r["谚文"])
+        end
+      end
+    end
+  end
+  for _, v in pairs(by) do
+    table.sort(v.words)
+    t[#t + 1] = { key = sortkey(v.ko), text = "\\krhan{" .. v.han .. "}\\hskip.35em\\textbf{\\ko{" .. v.ko .. "}}\\hskip.8em\\ko{" .. table.concat(v.words, "·") .. "}" }
+  end
+  listing(t, true)
+end
+
+-- ---------- 网上延伸：篇名取自 units.tsv，网址取自材料台账 ----------
+local function squeeze(s)
+  return (s:gsub("：", ""):gsub("？", ""):gsub("！", ""):gsub("·", ""):gsub("[%s%p]", ""))
+end
+function M.links()
+  local ledger, n = {}, 0
+  for _, r in ipairs(M.tsv("sources.tsv")) do
+    if r["状态"] == "外链" then ledger[#ledger + 1] = { key = squeeze(r["篇名"]), url = r["网址"], words = r["词节数"] } end
+  end
+  for _, u in ipairs(rows("units.tsv")) do
+    for part in (u["延伸"] .. "；"):gmatch("(.-)；") do
+      local from = part:match("^(.-)《") or part
+      for title in part:gmatch("《(.-)》") do
+        local key, hit = squeeze(title), nil
+        for _, r in ipairs(ledger) do
+          if r.key:find(key, 1, true) then hit = r break end
+        end
+        if not hit then tex.error("台账里没有外链篇目：" .. title) return end
+        n = n + 1
+        tex.print("\\krlinkrow{" .. M.unitname(u["课"]) .. "}{" .. M.mix(title) .. "}{" .. hit.words .. "}{" .. M.mix(from) .. "}{" .. hit.url:gsub("[%%#&_]", "\\%0") .. "}")
+      end
+    end
+  end
+  if n == 0 then out("\\krnone{这一册没有安排网上延伸。}") end
+end
+
+-- 可以点开的网址。显示时去掉 https://，编过码的韩文还原出来，斜杠和问号等后面可以换行
+function M.url(u)
+  u = u:gsub("\\([%%#&_])", "%1")
+  local target = u:gsub("[()\\\128-\255]", function(c) return string.format("%%%02X", c:byte()) end)
+  tex.sprint("\\leavevmode\\pdfextension startlink attr{/Border[0 0 0]} user{/Subtype/Link/A<</Type/Action/S/URI/URI(")
+  tex.sprint(-2, target)
+  tex.sprint(")>>}\\relax ")
+  local shown = u:gsub("^https?://", ""):gsub("/$", "")
+  local decoded = shown:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)
+  if utf8.len(decoded) then shown = decoded end
+  local first = true
+  for piece in shown:gmatch("[^/?&=]+[/?&=]*") do
+    if not first then tex.sprint("\\penalty100 ") end
+    first = false
+    for ascii, rest in piece:gmatch("([\0-\127]*)([\128-\255]*)") do
+      tex.sprint(-2, ascii)
+      if rest ~= "" then tex.sprint((hangul(utf8.codepoint(rest)) and "\\ko{" or "{") .. rest .. "}") end
+    end
+  end
+  tex.sprint("\\pdfextension endlink\\relax ")
+end
+
+-- ---------- 参考文献 ----------
+local refs, cited = nil, {}
+function M.cite(keys)
+  if not refs then
+    refs = {}
+    for _, r in ipairs(M.tsv("refs.tsv")) do refs[r["代号"]] = r end
+  end
+  local t = {}
+  for k in keys:gmatch("[^,%s]+") do
+    if not refs[k] then tex.error("data/refs.tsv 里没有 " .. k) return end
+    cited[k] = true
+    t[#t + 1] = refs[k]["简称"]
+  end
+  tex.sprint(table.concat(t, "、"))
+end
+function M.cited() return next(cited) ~= nil end
+function M.clearcites() cited = {} end
+function M.refs()
+  local t = {}
+  for k in pairs(cited) do t[#t + 1] = refs[k] end
+  table.sort(t, function(a, b) return a["条目"] < b["条目"] end)
+  for _, r in ipairs(t) do
+    local e = esc(r["条目"]):gsub("%*(.-)%*", "\\textit{%1}")
+    out("\\par\\hangindent1em\\hangafter1\\noindent ", e, r["网址"] ~= "" and " \\krurl{" .. r["网址"]:gsub("[%%#&_]", "\\%0") .. "}" or "", "\\par")
+  end
+  if #t == 0 then out("\\krnone{还没有引用文献。}") end
+end
+
+-- ---------- 整册的 PDF 信息 ----------
+function M.front_done() M.infront, M.frontpages = false, #(M.pages or {}) end
+function M.pagelabels()
+  return M.frontpages and string.format("/PageLabels<</Nums[0<</S/r>>%d<</S/D>>]>>", M.frontpages) or ""
+end
+function M.title()
+  return "韩语DLC " .. (volume and volume["册名"] or "") .. (current and not M.frontpages and " " .. M.unitname(current["课"]) or "")
 end
 
 -- ---------- 结束时写检查报告 ----------

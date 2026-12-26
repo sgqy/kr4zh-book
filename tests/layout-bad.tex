@@ -1,9 +1,12 @@
+% SPDX-License-Identifier: MIT
 % 反例：每一页故意犯一种错，版面检查应当各报一次。用 tests/run.sh 自动比对
 \documentclass{krbook}
 \newcommand\down[1]{\vspace*{#1}\noindent 占位。\par}        % 往下跳，再放一行字
 \newcommand\fil{这一段是填充文字，用来把边栏撑满。}
+\krvolume{1}
+\directlua{krbook.define_unit("30", "反例", "逐页犯错", "测试", "无")}
 \begin{document}
-\lesson{91}{反例}{逐页犯错}{测试}{无}\kroutline{91}{反例}
+\lesson{30}
 % 第 1 页：折行
 \down{160mm}
 \begin{tabular}{@{}lp{20mm}@{}}甲 & 这一格用了会自动折行的列型\\\end{tabular}\newpage

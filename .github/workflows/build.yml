@@ -1,9 +1,9 @@
-# 每次推送都从头验证：镜像能构建，样课能编出来，版面检查通过。
-name: 编译和版面检查
+# 每次推送都从头验证：镜像能构建，三册和每一课都能编出来，版面和内容检查通过。
+name: 编译和检查
 on:
   push:
     branches: [main]
-    paths: [build.sh, "data/**", "docker/**", "tests/**", "tex/**", "vol*/**", ".github/workflows/build.yml"]
+    paths: [build.sh, "appendix/**", "data/**", "docker/**", "front/**", "tests/**", "tex/**", "tools/**", "vol*/**", ".github/workflows/build.yml"]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -28,12 +28,20 @@ jobs:
         run: docker load -i image.tar
       - name: 镜像大小
         run: docker image ls kr4zh-book && docker run --rm --entrypoint sh kr4zh-book -c 'du -sh /usr/local/texlive /usr/local/share/fonts'
-      - name: 编译全部课文
+      # 词典和官方词表不能放进仓库，要用到它们的检查在这里会跳过
+      - name: 检查大纲、颜色和课文
         run: |
           rc=0
-          for f in vol*/*.tex; do echo "== $f"; ./build.sh "$f" || rc=1; done
+          python3 tools/check_outline.py || rc=1
+          python3 tools/check_colors.py || rc=1
+          pipx run tools/check_text.py || rc=1
           exit $rc
-      - name: 版面检查自测
+      - name: 编译三册、附册和每一课
+        run: |
+          rc=0
+          for f in vol*/*.tex appendix/book.tex; do echo "== $f"; ./build.sh "$f" || rc=1; done
+          exit $rc
+      - name: 检查程序的自测
         run: tests/run.sh
       - uses: actions/upload-artifact@v7
         if: always()
