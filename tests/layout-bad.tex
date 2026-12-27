@@ -4,7 +4,8 @@
 \newcommand\down[1]{\vspace*{#1}\noindent 占位。\par}        % 往下跳，再放一行字
 \newcommand\fil{这一段是填充文字，用来把边栏撑满。}
 \krvolume{1}
-\directlua{krbook.define_unit("30", "反例", "逐页犯错", "测试", "无")}
+\directlua{krbook.define_unit("30", "反例", "逐页犯错", "测试", "无")
+  krbook.define_reading("30", "그림 일기", "CC-BY-NC-4.0", "NC")}
 \begin{document}
 \lesson{30}
 % 第 1 页：折行
@@ -29,6 +30,8 @@
 \hbox{\vrule width 5mm height 230mm}\newpage
 % 第 7 页：颜色没有收回
 \down{190mm}\setbox0\hbox{\color{krgram}漏收}\copy0 后面的字会全部变色。\newpage
-% 第 8 页：课末页，空着也不该报
+% 第 8 页：协议不许商用的一篇，没有放进 krnc 环境
+\krcredit{그림 일기}{测试用的出处}\down{190mm}\newpage
+% 第 9 页：课末页，空着也不该报
 \down{20mm}
 \end{document}

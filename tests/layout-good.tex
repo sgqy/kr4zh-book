@@ -4,12 +4,22 @@
 \newcommand\fil{这一段是填充正文，用来把版面撑到需要的高度，好让检查只对着要测的那一处。}
 \newcommand\filp{\fil\fil\fil\par}
 \krvolume{1}
+\directlua{krbook.define_reading("12", "그림 일기", "CC-BY-NC-SA-4.0", "SA NC")}
 \begin{document}
 \lesson{12}
 \sect{课文}
 \begin{krtext}
 저<는> {대학교|大學校}<에서> {경제학|經濟學}<을> {공부|工夫}<합니다>.\g{끝나다} 비<가> 오<<니까>> [같이=가치] {우산|雨傘}<을> 가지고 가<세요>. [{대학교|大學校}=대학꾜]<는> 큽니다.
 \end{krtext}
+\krcredit{첫눈먹기}{测试用的出处}
+\begin{krnc}{그림 일기}
+\begin{krtext}[save=n]
+비<가> {옵니다}.
+\end{krtext}
+\krcredit{그림 일기}{测试用的出处}
+\question{题目也一起去掉。}
+\end{krnc}
+\nconly{\kragain{n}}
 \filp\filp\sidenote{一}{\fil}\filp\filp\filp\filp\filp
 \begin{krtab}[color=hanja,split]{LLLLLLL}{序号 & 谚文 & 汉字 & 发音 & 日语 & 中文 & 提示}
 \directlua{for i=1,38 do tex.sprint(i.."&\\krword{학교}&\\krhan{學校}&\\ipaof{학꾜}&\\ja{学校（がっこう）}&学校&ㄱ 收音后面变紧音，这一栏故意写长\\\\") end}

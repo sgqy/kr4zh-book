@@ -3,11 +3,14 @@
 % SPDX-License-Identifier: MIT
 % 开本 JIS B5，双面排，边栏总在外侧。
 % 三种输出：screen 屏幕彩色（默认）、print 印刷彩色（CMYK）、mono 单色印刷。
+% 再加 nonc 就是可商用版：协议不许商用的材料不收，换成网址。
 % 一课一个文件，只写正文，第一行是 \lesson{课号}；整册是 vol1/book.tex 这样的文件。
 \def\kr@out{screen}
 \DeclareOption{screen}{\def\kr@out{screen}}
 \DeclareOption{print}{\def\kr@out{print}}
 \DeclareOption{mono}{\def\kr@out{mono}}
+\newif\ifkr@nc\kr@nctrue
+\DeclareOption{nonc}{\kr@ncfalse}
 \ProcessOptions\relax
 \LoadClass[10pt,twoside]{article}
 \RequirePackage[paperwidth=182mm,paperheight=257mm,inner=20mm,textwidth=108mm,top=22mm,textheight=212mm,headheight=12pt,headsep=6mm,footskip=9mm,nomarginpar]{geometry}
@@ -17,6 +20,7 @@
 \newdimen\krmarginsep\krmarginsep=5mm
 \newdimen\krmarginw\krmarginw=32mm
 \directlua{krbook = require("krbook")}
+\ifkr@nc\else\directlua{krbook.nc=false}\fi
 \edef\kr@markattr{\directlua{tex.print(krbook.markattr)}}
 \edef\kr@fullattr{\directlua{tex.print(krbook.fullattr)}}
 \edef\kr@headattr{\directlua{tex.print(krbook.headattr)}}
@@ -279,24 +283,37 @@
 \newenvironment{krsmall}{\par\begingroup\parindent0pt\fontsize{8pt}{13pt}\selectfont\raggedright}{\par\endgroup}
 
 % ---------- 排到书末的内容 ----------
-% krtestkey 测试答案，krorigin 例句和阅读的出处，\krcite 引用文献（条目在 data/refs.tsv）
+% krtestkey 测试答案，\krcredit 一篇阅读的出处，krorigin 例句等零散材料的出处，\krcite 引用文献（条目在 data/refs.tsv）
 \ExplSyntaxOn
 \tl_new:N\g_kr_keys_tl \tl_new:N\g_kr_origins_tl
 \NewDocumentEnvironment{krtestkey}{+b}{\tl_gput_right:Ne\g_kr_keys_tl{\exp_not:N\kr_key_head:n{\exp_not:V\kr@utitle}\exp_not:n{#1\par}\tl_if_empty:NF\kr@ufail{\exp_not:n{\textbf{没过关}\quad}\exp_not:V\kr@ufail\exp_not:N\par}}}{}
 \NewDocumentEnvironment{krorigin}{+b}{\tl_gput_right:Ne\g_kr_origins_tl{\exp_not:N\kr_origin:nn{\kr@uname}{\exp_not:n{#1}}}}{}
+% \krcredit{篇名}{作者和出处}：在阅读下面排一行，书末“材料出处”再列一次，带网址。做法、协议和条件查 data/，不用自己写
+\NewDocumentCommand\krcredit{mm}{\directlua{krbook.credit("\luaescapestring{\detokenize{#1}}")}
+  \par\addvspace{1.2mm}{\noindent\fontsize{8pt}{13pt}\selectfont\color{krslate}\kr@crdo #2。\kr@crlic。\par}
+  \tl_gput_right:Ne\g_kr_origins_tl{\exp_not:N\kr_origin:nn{\kr@uname}{\exp_not:V\kr@crdo\exp_not:n{#2。}\exp_not:V\kr@crlic\exp_not:n{。\krurl}{\exp_not:V\kr@crurl}}}}
 \cs_new_protected:Npn\kr_key_head:n #1{\subsect{#1}}
 \cs_new_protected:Npn\kr_origin:nn #1#2{\par\addvspace{1.2mm}\noindent\textbf{#1}\quad #2\par}
 \NewDocumentCommand\krkeys{}{\tl_if_empty:NTF\g_kr_keys_tl{\krnone{测试还没写，答案写好以后排在这里。}}{\begin{krsmall}\tl_use:N\g_kr_keys_tl\end{krsmall}}}
-\NewDocumentCommand\krorigins{}{\tl_if_empty:NTF\g_kr_origins_tl{\krnone{还没有收录材料。}}{\begin{krsmall}\kroriginnote\tl_use:N\g_kr_origins_tl\end{krsmall}}}
+\NewDocumentCommand\krorigins{}{\tl_if_empty:NTF\g_kr_origins_tl{\krnone{还没有收录材料。}}{\begin{krsmall}\kroriginnote\tl_use:N\g_kr_origins_tl\ifkr@book\directlua{krbook.licenses()}\fi\end{krsmall}}}
 \NewDocumentCommand\krsinglenotes{}{\ifkr@book\else
   \tl_if_empty:NF\g_kr_keys_tl{\sect{答案}\krkeys}\tl_gclear:N\g_kr_keys_tl
   \directlua{if~krbook.cited()~then~tex.sprint("\\sect{参考文献}\\krrefs")~end}
   \tl_if_empty:NF\g_kr_origins_tl{\sect{出处}\krorigins}\tl_gclear:N\g_kr_origins_tl\directlua{krbook.clearcites()}\fi}
 \ExplSyntaxOff
-\newcommand\kroriginnote{课文、练习和没有列在下面的例句都由本书自编。汉字词的写法和读音据《标准国语大辞典》核对。Tatoeba 的例句取自 tatoeba.org，协议是 CC BY 2.0 FR，作者都自认是韩语母语者。数字是句子编号，后面是作者。本书删改过，词尾换成了学过的形式。\par}
+\newcommand\kroriginnote{课文、练习和没有列在下面的例句都由本书自编。汉字词的写法和读音据《标准国语大辞典》核对。Tatoeba 的例句取自 tatoeba.org，协议是 \directlua{krbook.license("CC-BY-2.0-FR")}，作者都自认是韩语母语者。数字是句子编号，后面是作者。本书删改过，词尾换成了学过的形式。\par}
+\newcommand\krlictext[1]{\par\addvspace{1.2mm}\noindent\textbf{协议全文}\quad #1\par}
+% 协议不许商用的一篇，连同题目放进 krnc 环境，参数是篇名。可商用版整段换成一行网址。答案和课末重读里跟它有关的，用 \nconly
+\NewDocumentEnvironment{krnc}{m+b}{\ifkr@nc\directlua{krbook.innc=true}#2\par\directlua{krbook.innc=false}\else\directlua{krbook.skipped("\luaescapestring{\detokenize{#1}}")}\fi}{}
+\NewDocumentCommand\nconly{+m}{\ifkr@nc#1\fi}
+\newcommand\krskipline[2]{\par\addvspace{1.6mm}{\noindent\fontsize{9.3pt}{15.6pt}\selectfont\color{krslate}#1 的协议不许商用，这一版没有收。请到原网站读：\krurl{#2}\par}\addvspace{1.6mm}}
+\newcommand\krsale{\directlua{krbook.sale()}}
+\newcommand\krtopicrows{\directlua{krbook.topics()}}
+\newcommand\krlimitrows{\directlua{krbook.limits()}}
 \newcommand\krnone[1]{{\color{krslate}\noindent #1\par}}
+\newcommand\krlinknote{协议不许改动\ifkr@nc\else、不许商用\fi 的材料，还有录音和视频，请到原网站看}
 \newcommand\krlinks{\begin{krsmall}\directlua{krbook.links()}\end{krsmall}}
-\newcommand\krlinkrow[5]{\par\hangindent18mm\hangafter1\noindent\makebox[18mm][l]{#1}《#2》\hskip.4em #3 词节\quad #4\quad\krurl{#5}\par}
+\newcommand\krlinkrow[5]{\par\hangindent18mm\hangafter1\noindent\makebox[18mm][l]{#1}《#2》#3\quad #4\quad\krurl{#5}\par}
 \newcommand\krdate{\number\year-\two@digits\month-\two@digits\day}
 \newcommand\krvolumerows{\directlua{krbook.volumes()}}
 \newcommand\krledger{\directlua{krbook.ledger()}}
@@ -305,6 +322,7 @@
 \newcommand\krcite[1]{\directlua{krbook.cite("#1")}}
 \newcommand\krrefs{\begin{krsmall}\directlua{krbook.refs()}\end{krsmall}}
 \newcommand\krurl[1]{\directlua{krbook.url("\luaescapestring{\detokenize{#1}}")}} % 可以点开的网址，长了能在斜杠后面换行
+\newcommand\krhref[2]{\directlua{krbook.link("\luaescapestring{\detokenize{#1}}")}#2\pdfextension endlink\relax}
 \newcommand\krgoto[2]{\leavevmode\pdfextension startlink attr{/Border[0 0 0]} goto name{#1}\relax #2\pdfextension endlink\relax}
 
 % ---------- 整册：前部、正文、书末 ----------
@@ -354,6 +372,6 @@
 \parindent2em\raggedbottom\frenchspacing\clubpenalty10000\widowpenalty10000
 \AtEndDocument{\krsinglenotes\directlua{krbook.chapter_end=true}}
 % 阅读器打开整册时，左右两页并排显示
-\AddToHook{enddocument/afterlastpage}{\pdfextension info{/Title (\directlua{tex.sprint(-2,krbook.utf16(krbook.title()))}) /Subject (CC BY 4.0)}%
+\AddToHook{enddocument/afterlastpage}{\pdfextension info{/Title (\directlua{tex.sprint(-2,krbook.utf16(krbook.title()))}) /Subject (\directlua{tex.sprint(-2,krbook.utf16("CC BY 4.0，另有注明的除外"))})}%
   \ifkr@book\pdfextension catalog{/PageLayout/TwoPageRight/PageMode/UseOutlines \directlua{tex.sprint(-2,krbook.pagelabels())}}\fi
   \directlua{krbook.finish()}}

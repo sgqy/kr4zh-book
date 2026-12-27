@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """核对大纲：
-1. data/units.tsv 里提到的篇目，都能在材料台账里找到；收进书里的协议要允许，只给链接的要标“外链”。
+1. data/readings.tsv 选的每一篇，都能在材料台账 data/sources.tsv 里找到，协议允许这样用，题材够杂。
 2. data/grammar.tsv 的语法，覆盖官方语法等级表的每一项，等级也对得上。
    等级表不进仓库，要自己下载到 ref/grades/，网址见 docs/03-材料来源.md。没有就跳过这一项。
 用法：python tools/check_outline.py
 """
+import collections
 import csv
 import glob
 import os
@@ -13,7 +14,8 @@ import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-IN_BOOK = {"可用", "已用"}
+HAVE = {"可用", "已用", "外链"}  # 台账里能选的状态。“外链”只能放在“网址”一栏
+KINDS, PIECES, WORDS = 12, 0.25, 0.30  # 一册至少几类题材；一类最多占几成篇数、几成词节
 # 教得比官方等级早或晚，但有理由的
 EXPLAINED = {165: "TOPIK 定为中级", 172: "TOPIK 定为中级", 173: "TOPIK 定为中级"}
 
@@ -24,24 +26,69 @@ def tsv(name):
 
 
 def squeeze(s):
-    return re.sub(r"[\s·,.:：?!'‘’\"“”()（）]", "", s)
+    return re.sub(r"[\W_]", "", s)
+
+
+def limits(text):
+    """从协议的写法看出有哪些限制，和台账“限制”一栏对照"""
+    found = [("SA", r"-SA|GFDL|须用同样许可"), ("NC", r"-NC|KOGL-[24]"), ("ND", r"-ND|KOGL-[34]|不得变形")]
+    return " ".join(k for k, p in found if re.search(p, text))
 
 
 def readings():
-    bad = 0
-    ledger = [(squeeze(r["篇名"]), r) for r in tsv("sources.tsv")]
-    for u in tsv("units.tsv"):
-        for col, want in (("精读", IN_BOOK), ("阅读", IN_BOOK), ("延伸", {"外链"})):
-            for title in re.findall(r"《([^》]+)》", u[col]):
-                key = squeeze(title)
-                hits = [r for t, r in ledger if key in t or t in key and len(t) > 3]
-                if not hits:
-                    bad += 1
-                    print(f"台账里没有：第 {u['册']} 册 {u['课']} {col}《{title}》")
-                elif not any(r["状态"] in want for r in hits):
-                    bad += 1
-                    print(f"协议不对：第 {u['册']} 册 {u['课']} {col}《{title}》，台账状态 {'、'.join(sorted({r['状态'] for r in hits}))}")
-    return bad
+    problems, ledger, stat = [], collections.defaultdict(list), collections.defaultdict(list)
+    topics = {r["类别"] for r in tsv("topics.tsv")}
+    units = {(u["册"], u["课"]) for u in tsv("units.tsv")}
+    left = collections.defaultdict(int)  # 去掉不许商用的，每课还剩几篇
+    for r in tsv("sources.tsv"):
+        ledger[r["网址"]].append(r)
+        if r["状态"] in HAVE and limits(r["协议"]) != r["限制"]:
+            problems.append(f"台账的“限制”和协议不一致：{r['篇名']}，{r['协议']}，写的是“{r['限制']}”")
+    for r in tsv("readings.tsv"):
+        def bad(why):
+            problems.append(f"第 {r['册']} 册 {r['课']}《{r['篇名']}》：{why}")
+        place, how = r["栏"], r["做法"]
+        if (r["册"], r["课"]) not in units:
+            bad("units.tsv 里没有这一课")
+            continue
+        if place not in {"精读", "阅读", "网址"} or how not in ({""} if place == "网址" else {"原文", "节选", "改写", "自编"}):
+            bad(f"“栏”或“做法”不对：{place}、{how}")
+        if r["类别"] not in topics:
+            bad(f"topics.tsv 里没有这个类别：{r['类别']}")
+        limit = ""
+        if how != "自编":
+            hits = ledger[r["网址"]]
+            if len(hits) > 1:
+                hits = [s for s in hits if squeeze(r["篇名"]) in squeeze(s["篇名"])]
+            if not hits:
+                bad("台账里没有")
+                continue
+            source, limit = hits[0], hits[0]["限制"]
+            if source["状态"] not in HAVE - ({"外链"} if place != "网址" else set()):
+                bad(f"台账状态是“{source['状态']}”，不能放在“{place}”")
+            if "ND" in limit and place != "网址":
+                bad("协议不许改动，只能给网址")
+            if "NC" in limit and (place == "精读" or r["里程碑"]):
+                bad("协议不许商用，不能当精读或里程碑，不然可商用版会缺一块")
+            if "没写能不能改编" in source["协议"] and how == "改写":
+                bad("协议没写能不能改编，只能照录或节选")
+        if place != "网址":
+            stat[r["册"]].append((r["类别"], int(r["词节"] or 0), how, limit))
+            left[r["册"], r["课"]] += "NC" not in limit
+    problems += [f"第 {v} 册 {n} 去掉不许商用的就没有阅读了" for (v, n), k in sorted(left.items()) if not k]
+    for vol, rows in sorted(stat.items()):
+        total, kinds = sum(w for _, w, _, _ in rows), collections.Counter(k for k, *_ in rows)
+        nc = [w for _, w, _, limit in rows if "NC" in limit]
+        print(f"第 {vol} 册选了 {len(rows)} 篇，{total} 词节，{len(kinds)} 类题材；其中不许商用的 {len(nc)} 篇，{sum(nc)} 词节")
+        print("  " + "、".join(f"{k} {n}" for k, n in kinds.most_common()))
+        if len(kinds) < KINDS:
+            problems.append(f"第 {vol} 册只有 {len(kinds)} 类题材，至少要 {KINDS} 类")
+        for k, n in kinds.items():
+            words = sum(w for t, w, _, _ in rows if t == k)
+            if n > PIECES * len(rows) or words > WORDS * total:
+                problems.append(f"第 {vol} 册“{k}”太多：{n} 篇，{words} 词节")
+    print("\n".join(problems), end="\n" if problems else "")
+    return len(problems)
 
 
 def grammar():

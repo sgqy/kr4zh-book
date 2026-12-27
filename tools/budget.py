@@ -21,9 +21,13 @@ INDEX_WORDS, INDEX_HANJA, INDEX_GRAMMAR = 130, 85, 85  # 每页放得下的条�
 CHARS = {1: 550, 2: 1000, 3: 1300}                    # 汉字索引的字数，粗估
 
 
+def table(name):
+    with open(os.path.join(ROOT, "data", name), encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+
+
 def grammar(vol):
-    with open(os.path.join(ROOT, "data", "grammar.tsv"), encoding="utf-8", newline="") as f:
-        return sum(r["册"] == str(vol) for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+    return sum(r["册"] == str(vol) for r in table("grammar.tsv"))
 
 
 def back(vol):
@@ -53,5 +57,7 @@ for v, n in PAGES.items():
 print(f"合计：{sum(PAGES.values()):.0f} 页")
 for v in WORDS:
     rate = WORDS[v] / READING[v]
+    chosen = sum(int(r["词节"] or 0) for r in table("readings.tsv") if r["册"] == str(v) and r["栏"] != "网址")
+    print(f"第 {v} 册：选好的材料 {chosen} 词节，占阅读量目标的 {100 * chosen / READING[v]:.0f}%")
     print(f"第 {v} 册：生词占阅读量 {100 * rate:.1f}%，扣掉能猜的汉字词剩 {100 * rate * (1 - SINO[v] * GUESS):.1f}%"
           + (f"；精读和词表先消化四分之三，泛读里剩 {100 * WORDS[v] * 0.25 / (READING[v] * 0.8):.1f}%" if v > 1 else ""))

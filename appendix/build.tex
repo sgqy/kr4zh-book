@@ -5,6 +5,7 @@
 docker build -t kr4zh-book docker
 ./build.sh vol1              编第一册
 ./build.sh vol1 print        编第一册的彩印版
+./build.sh vol1 nonc         编第一册的可商用版
 ./build.sh vol1/l12.tex      只编第 12 课
 uv run tools/check\_text.py   查课文有没有用到没教过的语法
 \end{krcode}
@@ -21,4 +22,4 @@ docker & 排版环境的构建文件\\
 docs & 编写用的规划、规范和校对记录\\
 \end{krtab}
 
-改编时请保留各册的“材料出处”，那里的材料有各自的协议。
+改编时请保留每篇下面的出处和书末的“材料出处”，那些材料有各自的协议。

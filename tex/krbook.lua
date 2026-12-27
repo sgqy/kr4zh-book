@@ -855,6 +855,66 @@ end
 local function set(name, value) token.set_macro(name, value, "global") end
 local function out(...) tex.print(table.concat({ ... })) end
 
+-- ---------- 读物：data/readings.tsv 一篇一行，协议查材料台账 ----------
+-- 编可商用版时是 false：协议不许商用的材料不收，换成网址
+M.nc = true
+local function squeeze(s)
+  return (s:gsub("：", ""):gsub("？", ""):gsub("！", ""):gsub("·", ""):gsub("[%s%p]", ""))
+end
+local ledger
+-- 台账里的那一行。同一个网址登记了几篇的，再比篇名
+local function source(r)
+  if not ledger then
+    ledger = {}
+    for _, s in ipairs(M.tsv("sources.tsv")) do
+      local t = ledger[s["网址"]] or {}
+      t[#t + 1], ledger[s["网址"]] = s, t
+    end
+  end
+  local t, key = ledger[r["网址"]] or {}, squeeze(r["篇名"])
+  if #t == 1 then return t[1] end
+  for _, s in ipairs(t) do
+    if squeeze(s["篇名"]):find(key, 1, true) then return s end
+  end
+end
+local function limited(r, what)
+  local s = r["网址"] ~= "" and source(r)
+  return s and s["限制"]:find(what, 1, true) ~= nil or false
+end
+-- 这一版里换成网址的：本来就只给网址，或者可商用版不收
+local function linked(r) return r["栏"] == "网址" or not M.nc and limited(r, "NC") end
+local function readings(n)
+  local t = {}
+  for _, r in ipairs(rows("readings.tsv")) do
+    if r["课"] == n then t[#t + 1] = r end
+  end
+  return t
+end
+-- 台账里的协议写成给读者看的名字；第二个返回值是协议全文的网址
+local PLAIN = {
+  { "公版", "公版" },
+  { "不受保护", "法律条文和判决，不受著作权法保护" },
+  { "捐赠作品", "作者捐赠给公众自由利用" },
+  { "站点政策", "网站允许自由利用，要写明出处" },
+  { "网站声明", "网站允许自由利用，要写明出处和作者" },
+  { "著作权法第24条之2", "公共机构作品，韩国著作权法准许自由利用" },
+  { "公共数据门户标", "韩国公共数据，没有使用限制" },
+}
+local function license(l)
+  local kind, ver, place = l:match("^CC%-([%u%-]-)%-(%d%.%d)%-?(%u*)")
+  if kind then
+    return "CC " .. kind .. " " .. ver .. (place ~= "" and " " .. place or ""),
+      "https://creativecommons.org/licenses/" .. kind:lower() .. "/" .. ver .. "/" .. (place ~= "" and place:lower() .. "/" or "")
+  end
+  if l:find("^CC0") then return "CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/" end
+  local k = l:match("^KOGL%-(%d)")
+  if k then return "韩国公共开放许可（KOGL）第 " .. k .. " 类型", "https://www.mcst.go.kr/kor/s_open/kogl/koglType.jsp" end
+  for _, x in ipairs(PLAIN) do
+    if l:sub(1, #x[1]) == x[1] then return x[2] end
+  end
+  return (l:gsub("（.*", ""))
+end
+
 -- 镜像里的时钟是 UTC，编译日期由 build.sh 传进来
 local y, m, d = (os.getenv("KR_DATE") or ""):match("^(%d+)%-(%d+)%-(%d+)$")
 if y then tex.year, tex.month, tex.day = tonumber(y), tonumber(m), tonumber(d) end
@@ -876,10 +936,20 @@ function M.define_unit(n, title, sub, goal, pre)
   u["标题"], u["副标题"], u["学完能做"], u["要先会"] = title, sub, goal, pre
 end
 
+-- 测试用：临时添一篇读物
+function M.define_reading(n, title, lic, limit)
+  local url = "https://example.org/" .. n
+  source({ ["网址"] = "", ["篇名"] = "" })
+  ledger[url] = { { ["网址"] = url, ["篇名"] = title, ["协议"] = lic, ["限制"] = limit, ["状态"] = "已用" } }
+  table.insert(rows("readings.tsv"), { ["课"] = n, ["栏"] = "阅读", ["来源"] = "测试", ["篇名"] = title, ["做法"] = "原文", ["网址"] = url })
+end
+
 local current
+local opened, credited, planned = {}, {}, {}
 function M.open_unit(n)
   local u, k = pick("units.tsv", "课", n), tonumber(n)
   current = u
+  opened[#opened + 1] = { n = n, page = tex.count[0] }
   M.seen_hanja, M.seen_sound = {}, {}
   -- 颜色和注音随册撤掉
   if M.vol == 1 then M.level, M.hanja = k <= 13 and 3 or 2, k <= 20 and "all" or "first"
@@ -976,7 +1046,7 @@ function M.ledger()
     end
     if r["状态"] == "可用" or r["状态"] == "已用" then s.ok = s.ok + 1
     elseif r["状态"] == "外链" then s.link = s.link + 1 end
-    local l = r["协议"]:gsub("“이용허락범위 제한 없음”", "“无限制”"):gsub("公共数据门户标", "公共数据"):gsub("著作权法第24条之2：.*", "正文可自由利用"):gsub("（.*", ""):gsub("，.*", ""):gsub("；.*", ""):gsub("KOGL%-(%d)", "KOGL 第 %1 类型"):gsub("^CC%-", "CC "):gsub("%-(%d)", " %1")
+    local l = license(r["协议"]):gsub("韩国公共开放许可（KOGL）", "KOGL "):gsub("，.*", "")
     s.lic[l] = (s.lic[l] or 0) + 1
   end
   table.sort(list, function(a, b) return a.ok > b.ok or a.ok == b.ok and (a.link > b.link or a.link == b.link and a.name < b.name) end)
@@ -1023,8 +1093,23 @@ local function forms(n, way)
   end
   return table.concat(t, "\\krformsep ")
 end
+-- 一行篇目。同一个来源的连着写，来源只写一次
+local function titles(list)
+  local t, from, mark = {}, nil, ""
+  for _, r in ipairs(list) do
+    local own, part, words = r["做法"] == "自编", r["选段"], r["词节"]
+    local who = own and "自编：" or r["来源"]
+    local s = own and r["篇名"] or "《" .. r["篇名"] .. "》" .. part .. (part ~= "" and words ~= "" and " " or "") .. words
+    if who ~= from then s = who .. s end
+    if r["里程碑"] ~= mark and r["里程碑"] ~= "" then s = "**里程碑 " .. r["里程碑"] .. "**　" .. s end
+    t[#t + 1] = (#t == 0 and "" or who == from and "、" or "；") .. s
+    from, mark = who, r["里程碑"]
+  end
+  return M.mix(table.concat(t))
+end
 function M.card(n)
   local u, t = pick("units.tsv", "课", n), {}
+  planned[n] = true
   row(t, "学完能做", M.mix(u["学完能做"]))
   row(t, "要先会", M.mix(u["要先会"]))
   row(t, "内容", M.mix(u["内容"]))
@@ -1035,9 +1120,15 @@ function M.card(n)
     row(t, "语法", forms(n))
   end
   row(t, "汉字", M.mix(u["汉字线"]))
-  row(t, "精读", M.mix(u["精读"]))
-  row(t, M.vol == 1 and "阅读" or "泛读", M.mix(u["阅读"]))
-  row(t, "网上延伸", M.mix(u["延伸"]))
+  local list = { ["精读"] = {}, ["阅读"] = {}, ["非商用"] = {}, ["网址"] = {} }
+  for _, r in ipairs(readings(n)) do
+    local k = linked(r) and "网址" or limited(r, "NC") and "非商用" or r["栏"]
+    table.insert(list[k], r)
+  end
+  row(t, "精读", titles(list["精读"]))
+  row(t, M.vol == 1 and "阅读" or "泛读", titles(list["阅读"]))
+  row(t, "非商用", titles(list["非商用"]))
+  row(t, "网上延伸", titles(list["网址"]))
   flush(t)
 end
 function M.testcard(n)
@@ -1137,39 +1228,115 @@ function M.index.h()
   listing(t, true)
 end
 
--- ---------- 网上延伸：篇名取自 units.tsv，网址取自材料台账 ----------
-local function squeeze(s)
-  return (s:gsub("：", ""):gsub("？", ""):gsub("！", ""):gsub("·", ""):gsub("[%s%p]", ""))
-end
+-- ---------- 网上延伸和材料出处 ----------
+local function quote_url(u) return (u:gsub("[%%#&_]", "\\%0")) end
 function M.links()
-  local ledger, n = {}, 0
-  for _, r in ipairs(M.tsv("sources.tsv")) do
-    if r["状态"] == "外链" then ledger[#ledger + 1] = { key = squeeze(r["篇名"]), url = r["网址"], words = r["词节数"] } end
-  end
-  for _, u in ipairs(rows("units.tsv")) do
-    for part in (u["延伸"] .. "；"):gmatch("(.-)；") do
-      local from = part:match("^(.-)《") or part
-      for title in part:gmatch("《(.-)》") do
-        local key, hit = squeeze(title), nil
-        for _, r in ipairs(ledger) do
-          if r.key:find(key, 1, true) then hit = r break end
-        end
-        if not hit then tex.error("台账里没有外链篇目：" .. title) return end
-        n = n + 1
-        tex.print("\\krlinkrow{" .. M.unitname(u["课"]) .. "}{" .. M.mix(title) .. "}{" .. hit.words .. "}{" .. M.mix(from) .. "}{" .. hit.url:gsub("[%%#&_]", "\\%0") .. "}")
-      end
+  local n = 0
+  for _, r in ipairs(rows("readings.tsv")) do
+    if linked(r) then
+      n = n + 1
+      out("\\krlinkrow{", M.unitname(r["课"]), "}{", M.mix(r["篇名"]), "}{", r["词节"] ~= "" and "\\hskip.4em " .. r["词节"] .. " 词节" or "", "}{", M.mix(r["来源"]), "}{", quote_url(r["网址"]), "}")
     end
   end
   if n == 0 then out("\\krnone{这一册没有安排网上延伸。}") end
 end
 
--- 可以点开的网址。显示时去掉 https://，编过码的韩文还原出来，斜杠和问号等后面可以换行
-function M.url(u)
-  u = u:gsub("\\([%%#&_])", "%1")
+local DO = { ["原文"] = "", ["节选"] = "节选自", ["改写"] = "改写自" }
+local used = {} -- 用到的协议和全文网址
+-- 协议名，点开是全文。用过的记下来，整册的书末再列一次网址
+local function linkname(l)
+  local name, full = license(l)
+  if not full then return name end
+  used[name] = full
+  return "\\krhref{" .. full .. "}{" .. name .. "}"
+end
+function M.license(l) tex.sprint(linkname(l)) end
+local function blame(msg) page = tex.count[0] log("协议", msg) end
+-- 正在协议不许商用的段落里
+M.innc = false
+-- \krcredit 的内容：这一篇怎么用的、什么协议、有什么条件。篇名要和 readings.tsv 里的一样
+function M.credit(title)
+  local hit
+  for _, r in ipairs(current and readings(current["课"]) or {}) do
+    if r["篇名"] == title then hit = r end
+  end
+  local s = hit and source(hit)
+  if not s then blame("readings.tsv 或台账里没有这一篇：" .. title) end
+  s, hit = s or { ["协议"] = "", ["限制"] = "", ["状态"] = "已用", ["网址"] = "" }, hit or {}
+  local sa, nc = s["限制"]:find("SA") ~= nil, s["限制"]:find("NC") ~= nil
+  if s["状态"] ~= "已用" then blame("台账里的状态还不是“已用”：" .. title) end
+  if s["限制"]:find("ND") then blame("协议不许改动，只能给网址：" .. title) end
+  if nc and not M.innc then blame("协议不许商用，要放在 krnc 环境里：" .. title) end
+  if current then credited[current["课"] .. title] = true end
+  set("kr@crdo", DO[hit["做法"]] or "")
+  set("kr@crlic", linkname(s["协议"]) .. (sa and "，这一篇连同注释和译文都按同一协议使用" or "") .. (nc and "，不能用于商业目的" or ""))
+  set("kr@crurl", quote_url(s["网址"]))
+end
+-- 可商用版里，不收的那一篇换成这一行
+function M.skipped(title)
+  for _, r in ipairs(readings(current["课"])) do
+    if r["篇名"] == title then
+      out("\\krskipline{", M.mix(r["来源"] .. "《" .. title .. "》"), "}{", quote_url(r["网址"]), "}")
+      return
+    end
+  end
+  blame("readings.tsv 里没有这一篇：" .. title)
+end
+-- 书末“材料出处”最后一段：用到的协议，全文在哪里
+function M.licenses()
+  local t = {}
+  for name in pairs(used) do t[#t + 1] = name end
+  table.sort(t)
+  for i, name in ipairs(t) do t[i] = name .. "\\enspace\\krurl{" .. quote_url(used[name]) .. "}" end
+  if #t > 0 then out("\\krlictext{", table.concat(t, "；"), "}") end
+end
+-- 版权页：这一份能不能整本拿去卖，看写好的课里收了几篇不许商用的
+function M.sale()
+  local n = 0
+  for _, r in ipairs(rows("readings.tsv")) do
+    if r["栏"] ~= "网址" and limited(r, "NC") and written(unitfile(r["课"])) then n = n + 1 end
+  end
+  if not M.nc then out("这是可商用版：协议不许商用的材料没有收，只列网址。整本可以出售，条件是保留署名和各篇的协议说明。")
+  elseif n == 0 then out("协议不许商用的，出处后面会写明。现在写好的课里还没有这样的材料，整本可以出售，条件是保留署名和各篇的协议说明。")
+  else out("其中 " .. n .. " 篇不许商用，出处后面写着“不能用于商业目的”，所以整本不能出售。要出售，请用可商用版，那一版把这几篇换成了网址。") end
+end
+
+-- 附册的两张统计表：题材、协议，各册几篇
+local function spread(groups, belong)
+  local n = {}
+  for _, r in ipairs(M.tsv("readings.tsv")) do
+    local g = belong(r)
+    for _, k in ipairs(g and { g, "合计" } or {}) do n[k .. r["册"]] = (n[k .. r["册"]] or 0) + 1 end
+  end
+  for _, g in ipairs(groups) do
+    tex.sprint(g.text .. "&" .. (n[g.id .. 1] or "") .. "&" .. (n[g.id .. 2] or "") .. "&" .. (n[g.id .. 3] or "") .. "\\\\")
+  end
+end
+function M.topics()
+  local t = {}
+  for _, c in ipairs(M.tsv("topics.tsv")) do t[#t + 1] = { id = c["类别"], text = c["类别"] .. "&" .. c["收什么"] } end
+  t[#t + 1] = { id = "合计", text = "\\textbf{合计}&" }
+  spread(t, function(r) return r["栏"] ~= "网址" and r["类别"] end)
+end
+function M.limits()
+  spread({ { id = "own", text = "本书自编" }, { id = "free", text = "公版，或者只要求署名" }, { id = "SA", text = "改编稿要沿用原协议（SA）" }, { id = "NC", text = "不许商用（NC）" }, { id = "link", text = "只给网址" } },
+    function(r) return r["栏"] == "网址" and "link" or r["做法"] == "自编" and "own" or limited(r, "NC") and "NC" or limited(r, "SA") and "SA" or "free" end)
+end
+
+-- 链接的开头，后面跟要显示的字和 endlink
+function M.link(u)
   local target = u:gsub("[()\\\128-\255]", function(c) return string.format("%%%02X", c:byte()) end)
   tex.sprint("\\leavevmode\\pdfextension startlink attr{/Border[0 0 0]} user{/Subtype/Link/A<</Type/Action/S/URI/URI(")
   tex.sprint(-2, target)
   tex.sprint(")>>}\\relax ")
+end
+-- 可以点开的网址。显示时去掉 https://，编过码的韩文还原出来，斜杠和问号等后面可以换行
+function M.url(u)
+  u = u:gsub("\\([%%#&_])", "%1")
+  -- 国立民俗博物馆不许别的网站链到条目页，链到首页也要先通知，所以只印网站名
+  local nfm = u:match("^https?://([%w.]*nfm%.go%.kr)")
+  if nfm then tex.sprint(nfm) return end
+  M.link(u)
   local shown = u:gsub("^https?://", ""):gsub("/$", "")
   local decoded = shown:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end)
   if utf8.len(decoded) then shown = decoded end
@@ -1230,14 +1397,29 @@ function M.finish()
   if colors[2] then
     M.report[#M.report + 1] = { kind = "颜色", page = colors[2].page, msg = "颜色没有收回，从这里开始：" .. (colors[2].text or "") }
   end
+  for _, u in ipairs(opened) do
+    page = u.page
+    for _, r in ipairs(planned[u.n] and {} or readings(u.n)) do
+      if r["做法"] ~= "自编" and not linked(r) and not credited[u.n .. r["篇名"]] then log("协议", M.unitname(u.n) .. "没有写这一篇的出处：" .. r["篇名"]) end
+    end
+  end
   local n = {}
   for _, r in ipairs(M.report) do
     n[r.kind] = (n[r.kind] or 0) + 1
     texio.write_nl("term and log", string.format("KRCHECK\t%s\t第 %s 页\t%s", r.kind, tostring(r.page), r.msg))
   end
   local s = {}
-  for _, k in ipairs({ "折行", "留白", "超宽", "超高", "孤题", "边栏", "颜色" }) do s[#s + 1] = k .. " " .. (n[k] or 0) end
+  for _, k in ipairs({ "折行", "留白", "超宽", "超高", "孤题", "边栏", "颜色", "协议" }) do s[#s + 1] = k .. " " .. (n[k] or 0) end
   texio.write_nl("term and log", "KRSUMMARY\t" .. table.concat(s, "\t") .. "\n")
+  local kept, cut = 0, 0
+  for _, u in ipairs(opened) do
+    for _, r in ipairs(planned[u.n] and {} or readings(u.n)) do
+      if r["做法"] ~= "自编" and r["栏"] ~= "网址" then
+        if linked(r) then cut = cut + 1 else kept = kept + 1 end
+      end
+    end
+  end
+  if kept + cut > 0 then texio.write_nl("term and log", "KRREADINGS\t收录 " .. kept .. "\t换成网址 " .. cut .. "\n") end
 end
 
 return M

@@ -4,6 +4,7 @@
 #   ./build.sh vol1/l12.tex            编一课，屏幕彩色版
 #   ./build.sh vol1/l12.tex print      印刷彩色版（CMYK）
 #   ./build.sh vol1/l12.tex mono       单色版
+#   ./build.sh vol1 nonc               可商用版，协议不许商用的材料换成网址。可以和 print、mono 连用
 #   ./build.sh vol1                    编整册，就是 vol1/book.tex
 #   ./build.sh -w vol1/l12.tex         监视源文件，一存盘就重编、重查
 # 产物在 build/ 里，目录名由路径决定：vol1/l12.tex 对应 build/vol1-l12/，vol1/book.tex 对应 build/vol1/。
@@ -12,14 +13,24 @@ set -eu
 cd "$(dirname "$0")"
 watch=0
 if [ "${1:-}" = "-w" ]; then watch=1; shift; fi
-[ $# -ge 1 ] || { sed -n '3,11p' "$0"; exit 2; }
+[ $# -ge 1 ] || { sed -n '3,12p' "$0"; exit 2; }
 src=${1%/}
 [ -d "$src" ] && src=$src/book.tex
 [ -f "$src" ] || { echo "没有这个文件：$src"; exit 2; }
-out=${2:-screen}
+shift
+out=screen
+nonc=
+for a in "$@"; do
+  case $a in
+    screen|print|mono) out=$a ;;
+    nonc) nonc=1 ;;
+    *) echo "不认识的参数：$a"; exit 2 ;;
+  esac
+done
 image=${KR_IMAGE:-kr4zh-book}
 name=$(printf %s "${src%.tex}" | sed 's|/book$||; s|/|-|g')
 [ "$out" = screen ] || name="$name-$out"
+[ -z "$nonc" ] || name="$name-nonc"
 root=$(pwd -W 2>/dev/null || pwd)
 mkdir -p build/texmf-var "build/$name"
 
@@ -34,9 +45,9 @@ fi
 run() {
   rc=0
   MSYS_NO_PATHCONV=1 docker run --rm --network none -v "$root:/w" -w "/w/build/$name" -e KR_DATE="$(date +%Y-%m-%d)" \
-    -e TEXINPUTS=/w:/w/tex//:/w/data//: -e LUAINPUTS=/w/tex//: -e TEXMFVAR=/w/build/texmf-var -e TEXMFCACHE=/w/build/texmf-var \
+    -e max_print_line=1000 -e TEXINPUTS=/w:/w/tex//:/w/data//: -e LUAINPUTS=/w/tex//: -e TEXMFVAR=/w/build/texmf-var -e TEXMFCACHE=/w/build/texmf-var \
     --entrypoint lualatex "$image" -interaction=nonstopmode -halt-on-error -jobname="$name" \
-    "\\PassOptionsToClass{$out}{krbook}$body" > "build/$name/console.txt" 2>&1 || rc=$?
+    "\\PassOptionsToClass{$out${nonc:+,nonc}}{krbook}$body" > "build/$name/console.txt" 2>&1 || rc=$?
 }
 
 toc() { cat "build/$name/$name.toc" 2>/dev/null || true; }
@@ -61,6 +72,7 @@ compile() {
   if grep -a -n 'Missing character\|^Overfull' "$log"; then bad=1; fi
   if grep -a '^KRCHECK' "$log"; then bad=1; fi
   grep -a '^KRSUMMARY' "$log" || bad=1
+  grep -a '^KRREADINGS' "$log" || true
   echo "$(grep -a -o 'Output written on.*' "$log" | tail -1)"
   return $bad
 }
