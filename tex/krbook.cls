@@ -253,7 +253,9 @@
 % ---------- 习题 ----------
 \newcounter{krq}
 \def\@listi{\leftmargin2em\labelwidth1.4em\labelsep.6em\topsep.6mm\parsep0pt\itemsep0pt}\let\@listI\@listi
-\newcommand\question[1]{\par\addvspace{1.8mm}\refstepcounter{krq}{\hangindent6mm\hangafter1\noindent\makebox[6mm][l]{\sffamily\bfseries\thekrq}#1\par}}
+% 题干第一段后面不分页；紧跟短文、表格、图时，题干也不和它们分家
+\newcommand\question[1]{\par\addvspace{1.8mm}\refstepcounter{krq}{\hangindent6mm\hangafter1\noindent\makebox[6mm][l]{\sffamily\bfseries\thekrq}%
+  \let\kr@par\par\def\par{\let\par\kr@par\kr@par\nobreak}#1\kr@par}\@ifnextchar\begin{\nobreak}{}}
 \newcommand\questionkeep[1]{\question{#1}\nobreak} % 后面跟表格时用，题目不和表格分家
 % 四个选项按最宽的一个自动排成 4、2、1 列
 \newcommand\choices[4]{\nobreak\begingroup\kosetup\fontsize{10.5pt}{17.5pt}\selectfont
