@@ -63,6 +63,8 @@ def readings():
             if not hits:
                 bad("台账里没有")
                 continue
+            if len({(h["协议"], h["状态"]) for h in hits}) > 1:
+                bad("这个网页上有几份协议不同的文本，篇名要写到能分清是哪一份")
             source, limit = hits[0], hits[0]["限制"]
             if source["状态"] not in HAVE - ({"外链"} if place != "网址" else set()):
                 bad(f"台账状态是“{source['状态']}”，不能放在“{place}”")
