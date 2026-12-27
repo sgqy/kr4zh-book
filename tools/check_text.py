@@ -35,7 +35,7 @@ PARTICLE_LIKE = {"들", "씩", "쯤"}  # 分词器当后缀，语法表当助词
 NUMERAL = re.compile("[영일이삼사오육칠팔구십백천만억]{2,}")  # 汉字数词怎么拼第 1 册第 7 课教过，오천、이만 不单独查
 NATIVE = re.compile("(열|스물|서른|마흔|쉰|예순|일흔|여든|아흔)(하나|한|둘|두|셋|세|넷|네|다섯|여섯|일곱|여덟|아홉)")  # 固有数词，第 10 课
 kiwi = Kiwi()
-for name in ("웨이",):  # 分词器不认得的人名
+for name in ("웨이", "라니", "오스틴", "로베르토", "시엔", "미류"):  # 分词器不认得的人名
     kiwi.add_user_word(name, "NNP")
 for form, stem in (("계세요", "계시"), ("드세요", "드시")):  # 分词器常拆成 계세 + 요、드세다
     kiwi.add_pre_analyzed_word(form, [(stem, "VV"), ("어요", "EF")], 3)
@@ -44,6 +44,9 @@ for form, stem in (("계세요", "계시"), ("드세요", "드시")):  # 分词�
 def tsv(name):
     with open(os.path.join(ROOT, "data", name), encoding="utf-8", newline="") as f:
         return list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+
+
+ADJECTIVES = {r["谚文"] for r in tsv("lexicon.tsv") if r["词性"] == "形"}
 
 
 # ---------- 分词，并把同一个词尾的几种写法归成一种 ----------
@@ -279,6 +282,32 @@ def level_of(db, word):
     return min(levels, default=4)
 
 
+def parts_of(w):
+    """能拆开猜的词：커지다 → 크다，작아지다 → 작다，문제없다 → 문제。넘어지다 不是 넘다 加 -어지다，所以只拆形容词"""
+    out = set()
+    if w.endswith("지다") and len(w) > 2:
+        x, last = w[:-2], ord(w[-3]) - 0xAC00
+        vowel = last % 588 // 28
+        if last % 28 == 0:
+            if x[-1] == "해":
+                out.add(x[:-1] + "하다")
+            elif x[-1] in "아어" and len(x) > 1:
+                out.add(x[:-1] + "다")
+            elif vowel in (1, 3):  # 빨개지다 → 빨갛다，하얘지다 → 하얗다
+                out.add(x[:-1] + chr(0xAC00 + last - 28 + 27) + "다")
+            elif vowel in (0, 4):  # ㅏ、ㅓ 收尾，原来是 ㅡ
+                out |= {x[:-1] + chr(0xAC00 + last - vowel * 28 + 18 * 28) + "다", x + "다"}
+        out &= ADJECTIVES
+    if w[-2:] in ("없다", "있다") and len(w) > 2:
+        out.add(w[:-2])
+    return out
+
+
+def split_known(w, known, hanja):
+    """초가집：초가 注了汉字，집 学过。拆成两段，两段都认得，其中一段有汉字，就猜得出"""
+    return any((a in hanja or b in hanja) and {a, b} <= known | hanja for a, b in ((w[:i], w[i:]) for i in range(1, len(w))))
+
+
 def set_phrases():
     """“马上能用的话”一节里整句学的话：[(句子, (册, 课))]，长的在前"""
     out = []
@@ -328,10 +357,10 @@ def check(path, pats, lexicon, db, phrases, spell):
             for w in [whole] if whole in known | new | text.notes else [x[0] + ("다" if x[1] == "V" else "") for x in part]:
                 if NUMERAL.fullmatch(w) and here >= (1, 7) or NATIVE.fullmatch(w) and here >= (1, 10) or w in PARTICLE_LIKE:
                     continue
-                forms = {w, re.sub("(하|되|받|시키|당하)다$", "", w), re.sub("([떻렇])게$", r"\1다", w), re.sub("(?<=..)님$", "", w)}
+                forms = {w, re.sub("(하|되|받|시키|당하)다$", "", w), re.sub("([떻렇])게$", r"\1다", w), re.sub("(?<=..)님$", "", w)} | parts_of(w)
                 count = rate.setdefault(kind, [0, 0])
                 count[0] += 1
-                if forms & known or any(f == h or len(f) > 1 and f in h for f in forms for h in text.hanja):
+                if forms & known or any(f == h or len(f) > 1 and f in h for f in forms for h in text.hanja) or split_known(w, known | new, text.hanja):
                     continue
                 stem = m[0].lstrip("‘“(")[:2]  # 여쭤봤어요 和旁注的 여쭤보다 开头相同
                 if forms & new or any(f == n or len(f) > 1 and f in n for f in forms for n in text.notes) or (

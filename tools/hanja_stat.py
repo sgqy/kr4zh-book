@@ -33,7 +33,9 @@ def load_korean():
 def load_mandarin():
     with open(f"{ROOT}/tex/latex/xpinyin/xpinyin-database.def", encoding="utf-8") as f:
         text = f.read()
-    return {m[1]: m[2].split(",")[0].strip() for m in re.finditer(r"\\XPYU\{(.)\}\{\d+\}\{([^}]+)\}", text)}
+    table = {m[1]: m[2].split(",")[0].strip() for m in re.finditer(r"\\XPYU\{(.)\}\{\d+\}\{([^}]+)\}", text)}
+    table.update({"了": "liǎo", "徵": "zhēng"})  # 多音字，xpinyin 先列的 le、zhǐ 和日语、韩语的读音对不上
+    return table
 
 
 def in_charset(char, encoding, low, high):
@@ -157,3 +159,39 @@ for c, r in rows:
     if mandarin_ending(plain(mandarin[c])) == "-n" and split_syllable(korean[c])[1] == "ㅁ":
         m[korean[c]] += c
 print(f"共 {sum(map(len, m.values()))} 字：" + "  ".join(f"{k} {v}" for k, v in sorted(m.items())))
+
+print("\n## 日本《常用漢字表》里第一个音读以「オウ」类长音结尾的字，按普通话韵母分")
+LONG_O = re.compile(r"(?:[オコソトノホモヨロゴゾドボポ]|.?ョ)ウ")
+RHYMES = (
+    ("ang、iang、uang", ("ang", "iang", "uang"), ("ㅏㅇ", "ㅑㅇ", "ㅘㅇ")),
+    ("ao、iao", ("ao", "iao"), ("ㅗ", "ㅛ")),
+    ("ong、iong", ("ong", "iong"), ("ㅗㅇ", "ㅛㅇ")),
+    ("ou、iu", ("ou", "iu"), ("ㅜ", "ㅠ")),
+    ("eng、ing", ("eng", "ing"), None),  # 只看收音是不是 ㅇ
+    ("a、ia、ie、ye、e", ("a", "ia", "ie", "e"), None),  # 只看收音是不是 ㅂ
+)
+longs, table = [c for c, r in rows if LONG_O.fullmatch(r.split("、")[0])], collections.defaultdict(lambda: collections.defaultdict(str))
+for c in longs:
+    rhyme = re.match(r"(?:zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?(.*)", plain(mandarin[c]))[1]
+    name = next((name for name, group, _ in RHYMES if rhyme in group), "其他")
+    n = ord(korean[c]) - 0xAC00
+    table[name][VOWELS[n % 588 // 28] + ("" if n % 28 == 0 else FINALS[n % 28])] += c
+print(f"共 {len(longs)} 字")
+for name, _, good in (*RHYMES, ("其他", (), ())):
+    t = table[name]
+    good = {k for k in t if k in good} if good is not None else {k for k in t if k[1:] == ("ㅇ" if name[0] == "e" else "ㅂ")}
+    odd = "".join(c + korean[c] + " " for k, v in t.items() if k not in good for c in v)
+    print(f"  {name} {sum(map(len, t.values()))}，合规律的 {sum(len(t[k]) for k in good)}：" + "  ".join(f"{k} {len(v)}" for k, v in sorted(t.items(), key=lambda x: -len(x[1]))) + (f"；不合的 {odd}" if odd else ""))
+
+print("\n## 日本《常用漢字表》里第一个音读以「エイ」类长音结尾的字，按普通话有没有 -ng 分")
+LONG_E = re.compile(r"[エケセテネヘメレゲゼデベペ]イ|.[ェ]イ")
+BACK = set("ケエゲヘメレネベ")  # 这几行韩语多为 ㅕㅇ，サ行、タ行多为 ㅓㅇ
+ei, table = [(c, r) for c, r in rows if LONG_E.fullmatch(r.split("、")[0])], collections.defaultdict(lambda: collections.defaultdict(str))
+for c, r in ei:
+    ng = plain(mandarin[c]).endswith("ng")
+    line = ("有 -ng，" + ("エケヘメレネ行" if r[0] in BACK else "サ行、タ行")) if ng else "没有 -ng"
+    n = ord(korean[c]) - 0xAC00
+    table[line][VOWELS[n % 588 // 28] + ("" if n % 28 == 0 else FINALS[n % 28])] += c
+print(f"共 {len(ei)} 字")
+for name, t in sorted(table.items(), reverse=True):
+    print(f"  {name} {sum(map(len, t.values()))}：" + "  ".join(f"{k} {len(v)}" + (f"（{v}）" if len(v) < 16 else "") for k, v in sorted(t.items(), key=lambda x: -len(x[1]))))

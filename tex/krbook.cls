@@ -153,7 +153,7 @@
   \directlua{krbook.open_unit("#1") krbook.watch()}\setcounter{krq}{0}%
   \kr@dest{kru#1}\kr@outline{kru#1}{0}{\kr@uplain}%
   \gdef\kr@hunit{\kr@hnumber\quad\kr@utitle}\addcontentsline{toc}{krunit}{#1}%
-  \kr@band{#1}{\kr@utitle}{\kr@usub}{\textbf{学完能做}\enspace\kr@ugoal}{\textbf{要先会}\enspace\kr@upre}}
+  \kr@band{#1}{\kr@utitle}{\kr@usub}{\textbf{学完能做}\enspace\kr@ugoal}{\ifx\kr@upre\@empty\else\textbf{要先会}\enspace\kr@upre\fi}}
 % 分部标题：另起一页，后面直接排第一课。前面是计划卡片、这一页还空着一大半，就接着排
 % 第二、三册很厚，要在两部分之间分成上下两本装订，所以第二部分从右页开始
 \newcommand\krpart[1]{\par
