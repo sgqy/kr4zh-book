@@ -117,7 +117,7 @@ beginfig(3); u:=1mm;
  x0:=34; face;
  draw ((41.7,11.5)--(41.7,6.4)--(50.4,6.4)) scaled u withpen pencircle scaled 1.7mm withcolor \mpcolor{krsound};
  label.rt(btex \fontsize{8pt}{8pt}\selectfont\ko{ㄴ}\enspace 舌尖抬起，顶住上牙后面 etex,(32.6u,-3.4u));
- vardef row(expr n,a,b,c)= label.rt(a,(68u,(24-n*5.6)*u)); label(b,(83u,(24-n*5.6)*u)); drawarrow (87u,(24-n*5.6)*u)--(92u,(24-n*5.6)*u) withcolor \mpcolor{krslate}; label.rt(c,(93.5u,(24-n*5.6)*u)); enddef;
+ vardef row(expr n,a,b,c)= label.rt(a,(68u,(24-n*5.6)*u)); label(b,(83u,(24-n*5.6)*u)); drawarrow (87u,(24-n*5.6)*u)--(92u,(24-n*5.6)*u) withcolor \mpcolor{krslate}; label.rt(c,(93.2u,(24-n*5.6)*u)); enddef;
  row(0,btex \fontsize{8pt}{8pt}\selectfont 舌根 etex,btex \fontsize{13pt}{13pt}\kohead{ㄱ} etex,btex {\fontsize{13pt}{13pt}\color{krslate!55}\kohead{ㅋ}}\enspace\fontsize{8pt}{8pt}\selectfont 第 2 课 etex);
  row(1,btex \fontsize{8pt}{8pt}\selectfont 舌尖 etex,btex \fontsize{13pt}{13pt}\kohead{ㄴ} etex,btex \fontsize{13pt}{13pt}\kohead{ㄷ ㄹ} etex);
  row(2,btex \fontsize{8pt}{8pt}\selectfont 嘴唇 etex,btex \fontsize{13pt}{13pt}\kohead{ㅁ} etex,btex \fontsize{13pt}{13pt}\kohead{ㅂ} etex);
