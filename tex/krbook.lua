@@ -1337,7 +1337,7 @@ function M.cite(keys)
   for k in keys:gmatch("[^,%s]+") do
     if not refs[k] then tex.error("data/refs.tsv 里没有 " .. k) return end
     cited[k] = true
-    t[#t + 1] = refs[k]["简称"]
+    t[#t + 1] = esc(refs[k]["简称"])
   end
   tex.sprint(table.concat(t, "、"))
 end

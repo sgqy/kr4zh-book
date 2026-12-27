@@ -39,7 +39,8 @@ CC 对“花钱代印”的解释，见[材料来源](docs/03-材料来源.md#�
 
 | 位置 | 材料 | 协议 |
 |---|---|---|
-| 第一册第 2 课 | 《訓民正音》例义、制字解，1446 年，文本取自[维基文库](https://zh.wikisource.org/wiki/%E8%A8%93%E6%B0%91%E6%AD%A3%E9%9F%B3) | 公版 |
+| 第一册第 1、2 课 | 《訓民正音》例义、制字解，1446 年，文本取自[维基文库](https://zh.wikisource.org/wiki/%E8%A8%93%E6%B0%91%E6%AD%A3%E9%9F%B3) | 公版 |
+| 第一册第 4 课 | 崔世珍《訓蒙字會》凡例，1527 年，文本据[韩文维基文库](https://ko.wikisource.org/)收录的《한글》第 1 卷第 3 号 | 公版 |
 | 第一册第 12 课 | 改写自韩国国立民俗博物馆《어린이민속사전》“첫눈먹기”条，网站 `www.nfm.go.kr` | KOGL 第 1 类型 |
 | 第一册第 12 课例句 | [Tatoeba](https://tatoeba.org/) 的 10 个句子，编号和作者见第一册书末“材料出处” | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
 | 第二册第 1 单元 | 改写自韩语维基新闻的报道《[국립한글박물관 화재 발생... 소방당국 진화 작업 중](https://ko.wikinews.org/w/index.php?oldid=30511)》，2025 年 2 月 1 日 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

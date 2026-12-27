@@ -1,0 +1,376 @@
+\lesson{1}
+
+谚文有 40 个字母，19 个辅音，21 个元音。这一课学 24 个，够你读 \ko{지도} 地图、\ko{우유} 牛奶和 \ko{어서 오세요} 欢迎光临。
+
+\sect[sound]{拼成方块}
+字母要拼成方块，一个方块是一个音节，占一个汉字的位置。
+
+\par\vspace{1mm}\noindent\begin{mplibcode}
+beginfig(1); u:=1mm;
+ vardef box(expr a,b,c,d)= (a*u,b*u)--(c*u,b*u)--(c*u,d*u)--(a*u,d*u)--cycle enddef;
+ pickup pencircle scaled .5pt;
+ % 지
+ label(btex \fontsize{23pt}{23pt}\kohead{지} etex,(5u,14u));
+ fill box(12,6,20.5,22) withcolor \mpcolor{krslatebg}; fill box(20.5,6,28,22) withcolor \mpcolor{krsoundbg};
+ draw box(12,6,28,22) withcolor \mpcolor{krslate}; draw (20.5u,6u)--(20.5u,22u) withcolor \mpcolor{krslate};
+ label(btex \fontsize{17pt}{17pt}\kohead{ㅈ} etex,(16.2u,15.4u)); label(btex \fontsize{17pt}{17pt}\kohead{ㅣ} etex,(24.2u,15.4u));
+ label(btex \fontsize{8pt}{8pt}\selectfont 辅音 etex,(16.2u,8.2u)); label(btex \fontsize{8pt}{8pt}\selectfont 元音 etex,(24.2u,8.2u));
+ label.rt(btex \fontsize{8pt}{8pt}\selectfont 竖长的元音放右边 etex,(0,2u));
+ % 도
+ label(btex \fontsize{23pt}{23pt}\kohead{도} etex,(45u,14u));
+ fill box(52,14,68,22) withcolor \mpcolor{krslatebg}; fill box(52,6,68,14) withcolor \mpcolor{krsoundbg};
+ draw box(52,6,68,22) withcolor \mpcolor{krslate}; draw (52u,14u)--(68u,14u) withcolor \mpcolor{krslate};
+ label(btex \fontsize{13pt}{13pt}\kohead{ㄷ} etex,(57u,18u)); label(btex \fontsize{13pt}{13pt}\kohead{ㅗ} etex,(57u,10u));
+ label(btex \fontsize{8pt}{8pt}\selectfont 辅音 etex,(64u,18u)); label(btex \fontsize{8pt}{8pt}\selectfont 元音 etex,(64u,10u));
+ label.rt(btex \fontsize{8pt}{8pt}\selectfont 横长的元音放下面 etex,(40u,2u));
+ % 이
+ label(btex \fontsize{23pt}{23pt}\kohead{이} etex,(85u,14u));
+ fill box(100.5,6,108,22) withcolor \mpcolor{krsoundbg};
+ draw box(92,6,108,22) withcolor \mpcolor{krslate}; draw (100.5u,6u)--(100.5u,22u) withcolor \mpcolor{krslate};
+ label(btex \fontsize{17pt}{17pt}\kohead{ㅇ} etex,(96.2u,15.4u)); label(btex \fontsize{17pt}{17pt}\kohead{ㅣ} etex,(104.2u,15.4u));
+ label(btex \fontsize{8pt}{8pt}\selectfont 空位 etex,(96.2u,8.2u)); label(btex \fontsize{8pt}{8pt}\selectfont 元音 etex,(104.2u,8.2u));
+ label.rt(btex \fontsize{8pt}{8pt}\selectfont 没有辅音就写 \ko{ㅇ} etex,(80u,2u));
+endfig;
+\end{mplibcode}\par\vspace{1mm}
+
+音节开头没有辅音时，辅音的位置写 \ko{ㅇ}。它只占位置，不发音：\ko{아이} 孩子，\ko{오이} 黄瓜。
+
+假名「\ja{か}」和「\ja{き}」看不出开头相同，\ko{가} 和 \ko{기} 看得出来。所以不用背五十音那样的大表，记住字母就能拼。
+
+\sect[sound]{八个元音}
+元音只有三种零件：圆点、横、竖。1446 年颁布谚文的文件叫《训民正音》，里面说圆点像天，横像地，竖像站着的人。后来圆点写成了短划。
+
+短划在竖的右边是 \ko{ㅏ}，在左边是 \ko{ㅓ}。短划在横的上面是 \ko{ㅗ}，在下面是 \ko{ㅜ}。加上单独的横 \ko{ㅡ} 和竖 \ko{ㅣ}，一共六个。\ko{ㅓ} 和 \ko{ㅏ} 右边再加一竖，就是 \ko{ㅔ} 和 \ko{ㅐ}。\sidenote{分成两边}{\ko{ㅏ、ㅗ} 一边，\ko{ㅓ、ㅜ} 一边。第 9 课选词尾时要用。}
+
+\par\vspace{1mm}\noindent\begin{mplibcode}
+beginfig(2); u:=1mm; v:=.86mm;
+ path q; q:=(9u,40v)--(93u,40v)--(93u,3v)--(50u,3v)--cycle;
+ fill q withcolor \mpcolor{krslatebg};
+ pickup pencircle scaled .5pt;
+ vardef spot(expr p)= fill fullcircle scaled 9mm shifted p withcolor white; draw fullcircle scaled 9mm shifted p withcolor \mpcolor{krslate}; enddef;
+ vardef ring(expr p)= fill fullcircle scaled 9mm shifted p withcolor \mpcolor{krsoundbg}; draw fullcircle scaled 9mm shifted p withcolor \mpcolor{krslate}; enddef;
+ spot((16u,36v)); label(btex \fontsize{13pt}{13pt}\kohead{ㅣ} etex,(16u,36v)); label.rt(btex \ipa{i} etex,(21u,36v));
+ spot((57u,36v)); label(btex \fontsize{13pt}{13pt}\kohead{ㅡ} etex,(57u,36v)); label.rt(btex \ipa{ɯ} etex,(62u,36v));
+ ring((86u,37v)); label(btex \fontsize{13pt}{13pt}\kohead{ㅜ} etex,(86u,37v)); label.rt(btex \ipa{u} etex,(94u,37v));
+ ring((86u,25.5v)); label(btex \fontsize{13pt}{13pt}\kohead{ㅗ} etex,(86u,25.5v)); label.rt(btex \ipa{o} etex,(94u,25.5v));
+ spot((29u,24v)); label(btex \fontsize{13pt}{13pt}\kohead{ㅔ} etex,(29u,24v)); spot((36.6u,20v)); label(btex \fontsize{13pt}{13pt}\kohead{ㅐ} etex,(36.6u,20v)); label.rt(btex \ipa{e} etex,(41.6u,22v));
+ spot((78u,14v)); label(btex \fontsize{13pt}{13pt}\kohead{ㅓ} etex,(78u,14v)); label.rt(btex \ipa{ʌ} etex,(83u,14v));
+ spot((60u,7v)); label(btex \fontsize{13pt}{13pt}\kohead{ㅏ} etex,(60u,7v)); label.lft(btex \ipa{a} etex,(55u,7v));
+ label.rt(btex \fontsize{8pt}{8pt}\selectfont 舌头靠前 etex,(0,45v)); label.lft(btex \fontsize{8pt}{8pt}\selectfont 舌头靠后 etex,(94u,45v));
+ label(btex \fontsize{8pt}{8pt}\selectfont\cellstack{舌头高\\嘴巴小} etex,(4u,30v)); label(btex \fontsize{8pt}{8pt}\selectfont\cellstack{舌头低\\嘴巴大} etex,(4u,7v));
+ drawarrow (4u,24.5v)--(4u,12v) withcolor \mpcolor{krslate};
+endfig;
+\end{mplibcode}\sidenote{看图}{这是示意图，没有用实测数值。底色深的两个 \ko{ㅜ、ㅗ}，嘴唇要撮圆往前突。}
+
+\textbf{\ko{ㅓ} 和 \ko{ㅗ}}　日语都写成「\ja{オ}」段：\ko{서울} 首尔写「\ja{ソウル}」，\ko{소주} 烧酒写「\ja{ソジュ}」。韩语是两个音。读 \ko{ㅗ}，嘴唇收成小圈往前突。读 \ko{ㅓ}，嘴唇放松，下巴落下来。\sidenote{依据}{一部分中国学习者也会把这两个音说混：\krcite{kim2017}。}
+
+\textbf{\ko{ㅡ} 和 \ko{ㅜ}}　日语都写成「\ja{ウ}」段。读 \ko{ㅜ} 要撮嘴，比日语的「\ja{う}」圆得多，像普通话的“乌”。舌头停在“乌”的位置，嘴角往两边拉开，就是 \ko{ㅡ}。
+
+\textbf{\ko{ㅔ} 和 \ko{ㅐ}}　今天多数韩国人读成一个音。\ko{개} 狗和 \ko{게} 螃蟹听不出差别，只能连写法一起记。\sidenote{依据}{\krcite{eychenne2015}。《标准发音法》第 4 条仍然把它们算作两个音。}
+
+下面每行只差一个元音。读的时候用手摸着嘴唇和下巴，感觉哪里在动。
+
+\begin{krtab}[color=sound,lead=17]{LLL}{动哪里 & 前一个 & 后一个}
+嘴唇：先放松，再撮圆 & \ko{거기} \ipaof{거기} 那里 & \ko{고기} \ipaof{고기} 肉\\
+ & \ko{거리} \ipaof{거리} 街道 & \ko{고리} \ipaof{고리} 环\\
+ & \ko{서리} \ipaof{서리} 霜 & \ko{소리} \ipaof{소리} 声音\\
+ & \ko{그} \ipaof{그} 那个 & \ko{구} \ipaof{구} 九\\
+ & \ko{그리다} \ipaof{그리다} 画 & \ko{구리다} \ipaof{구리다} 臭\\
+舌头：先低，再高 & \ko{오리} \ipaof{오리} 鸭子 & \ko{우리} \ipaof{우리} 我们\\
+ & \ko{모기} \ipaof{모기} 蚊子 & \ko{무기} \ipaof{무기} 武器\\
+ & \ko{고모} \ipaof{고모} 姑姑 & \ko{고무} \ipaof{고무} 橡胶\\
+嘴巴：先大，再小一点 & \ko{나} \ipaof{나} 我 & \ko{너} \ipaof{너} 你\\
+ & \ko{사다} \ipaof{사다} 买 & \ko{서다} \ipaof{서다} 站\\
+\end{krtab}
+
+首尔年轻人的 \ko{ㅗ} 舌头抬得越来越高，和 \ko{ㅜ} 越来越近。\ko{오리} 和 \ko{우리} 要多听几遍。\sidenote{依据}{\krcite{kang2016}。}
+
+\sect[sound]{两根短划，加一个 y}
+短划从一根变成两根，前面就多一个 y 的音。\ko{ㅡ} 和 \ko{ㅣ} 没有短划，不能这样变。
+
+\begin{krtab}[color=sound,lead=17]{LLLLLLL}{一根 & \ko{ㅏ} \ipa{a} & \ko{ㅓ} \ipa{ʌ} & \ko{ㅗ} \ipa{o} & \ko{ㅜ} \ipa{u} & \ko{ㅔ} \ipa{e} & \ko{ㅐ} \ipa{e}}
+\textbf{两根} & \ko{ㅑ} \ipa{ja} & \ko{ㅕ} \ipa{jʌ} & \ko{ㅛ} \ipa{jo} & \ko{ㅠ} \ipa{ju} & \ko{ㅖ} \ipa{je} & \ko{ㅒ} \ipa{je}\\
+\textbf{例词} & \ko{야구} 棒球 & \ko{여기} 这里 & \ko{요리} 菜 & \ko{우유} 牛奶 & \ko{예} 是，对 & \ko{얘기} 聊天\\
+\end{krtab}
+
+\ko{ㅖ} 前面有别的辅音时，可以读成 \ko{ㅔ}：\ko{세계} 读 \ipaof{세게}。只有 \ko{예} 和 \ko{례} 照原样读。\sidenote{条文}{《标准发音法》第 5 条。}\ko{ㅒ} 很少见，初级和中级词汇里只有四个词用它，都是缩略说法。\ko{얘기} 就是 \ko{이야기} 的缩略。\sidenote{另外三个}{\ko{얘} 这孩子\\\ko{걔} 那孩子\\\ko{쟤} 那边那孩子}
+
+\sect[sound]{十个辅音}
+辅音字母画的是发音的地方。《训民正音》说得很清楚：
+
+\begin{original}
+牙音\ko{ㄱ}，象舌根閉喉之形。舌音\ko{ㄴ}，象舌附上腭之形。脣音\ko{ㅁ}，象口形。齒音\ko{ㅅ}，象齒形。喉音\ko{ㅇ}，象喉形。
+\end{original}
+
+\par\vspace{2mm}\noindent\begin{mplibcode}
+beginfig(3); u:=1mm;
+ pickup pencircle scaled .6pt;
+ def face =
+  draw ((6.4,25){dir 262}..(5.6,20.6)..{dir 235}(4.6,18.8)--(2.2,14.9){dir 250}..(2.9,13.7)..(4.6,13.5)..{down}(4.7,12.9)..(3.6,11.9)..{dir 0}(5.2,11.1)) scaled u shifted (x0*u,0) withcolor \mpcolor{krslate};
+  draw ((5.2,10.1){dir 180}..(4,9.1)..(5,7.6)..(4.6,5.9)..(5.8,4)..(8.6,3.3)..{dir 290}(13,0)) scaled u shifted (x0*u,0) withcolor \mpcolor{krslate};
+  draw ((5.2,11.1)--(6.5,10.9)--(6.9,12.6){up}..(9.6,14.6)..(13.2,14.7)..(16.4,13.1)..{down}(17.3,10.8)) scaled u shifted (x0*u,0) withcolor \mpcolor{krslate};
+  draw ((19.6,16.5){down}..(19.7,9)..{down}(19.2,0)) scaled u shifted (x0*u,0) withcolor \mpcolor{krslate};
+ enddef;
+ x0:=0; face;
+ draw ((8.2,12.5)--(16.2,12.5)--(16.2,3.4)) scaled u withpen pencircle scaled 1.7mm withcolor \mpcolor{krsound};
+ label.rt(btex \fontsize{8pt}{8pt}\selectfont\ko{ㄱ}\enspace 舌根抬起，堵住喉咙 etex,(0,-3.4u));
+ x0:=34; face;
+ draw ((41.7,11.5)--(41.7,6.4)--(50.4,6.4)) scaled u withpen pencircle scaled 1.7mm withcolor \mpcolor{krsound};
+ label.rt(btex \fontsize{8pt}{8pt}\selectfont\ko{ㄴ}\enspace 舌尖抬起，顶住上牙后面 etex,(32.6u,-3.4u));
+ vardef row(expr n,a,b,c)= label.rt(a,(68u,(24-n*5.6)*u)); label(b,(83u,(24-n*5.6)*u)); drawarrow (87u,(24-n*5.6)*u)--(92u,(24-n*5.6)*u) withcolor \mpcolor{krslate}; label.rt(c,(93.5u,(24-n*5.6)*u)); enddef;
+ row(0,btex \fontsize{8pt}{8pt}\selectfont 舌根 etex,btex \fontsize{13pt}{13pt}\kohead{ㄱ} etex,btex {\fontsize{13pt}{13pt}\color{krslate!55}\kohead{ㅋ}}\enspace\fontsize{8pt}{8pt}\selectfont 第 2 课 etex);
+ row(1,btex \fontsize{8pt}{8pt}\selectfont 舌尖 etex,btex \fontsize{13pt}{13pt}\kohead{ㄴ} etex,btex \fontsize{13pt}{13pt}\kohead{ㄷ ㄹ} etex);
+ row(2,btex \fontsize{8pt}{8pt}\selectfont 嘴唇 etex,btex \fontsize{13pt}{13pt}\kohead{ㅁ} etex,btex \fontsize{13pt}{13pt}\kohead{ㅂ} etex);
+ row(3,btex \fontsize{8pt}{8pt}\selectfont 牙齿 etex,btex \fontsize{13pt}{13pt}\kohead{ㅅ} etex,btex \fontsize{13pt}{13pt}\kohead{ㅈ} etex);
+ row(4,btex \fontsize{8pt}{8pt}\selectfont 喉咙 etex,btex \fontsize{13pt}{13pt}\kohead{ㅇ} etex,btex \fontsize{13pt}{13pt}\kohead{ㅎ} etex);
+endfig;
+\end{mplibcode}\par\vspace{2mm}
+
+两张脸都朝左。\ko{ㅁ} 是嘴，就是汉字的“口”；\ko{ㅅ} 是一颗牙；\ko{ㅇ} 是喉咙的圆口。右边一列是同一个地方发的另外几个音，字形也跟着像。
+
+\textbf{\ko{ㄱ、ㄷ、ㅂ、ㅈ}}　在词首声带不振动，夹在两个元音中间就振动：\ko{고기} \ipaof{고기}，\ko{아버지} \ipaof{아버지}。词首的读法，现在先照音标读，第 2 课会和另外两组辅音放在一起细分。
+
+\textbf{\ko{ㅅ}}　碰到 \ko{ㅣ} 和带 y 的元音，读成 x：\ko{도시} \ipaof{도시}，像日语的「\ja{し}」。
+
+\textbf{\ko{ㄹ}}　舌尖在上牙后面弹一下，和日语的\ja{ラ}行相同，不能读成 l。
+
+\textbf{\ko{ㅎ}}　夹在元音中间时很轻，但不能丢：\ko{지하} \ipaof{지하}，\ko{오후} \ipaof{오후}。
+
+\textbf{\ko{ㄴ、ㅁ}}　读 n、m。韩国人说词首的 \ko{ㄴ}、\ko{ㅁ} 时鼻音很轻，\ko{네} 有时听着像 de。听的时候有个准备就行，自己照常读 n、m。\sidenote{依据}{\krcite{yoo2020}。}
+
+\sect[sound]{等价参考}
+\begin{krtab}[color=sound,split]{LLLLLL}{字母 & IPA & 普通话 & 英语 & 日语 & 例词}
+\krgroup{元音}
+\ko{ㅏ} & \ipa{a} & 啊 ā & father 的 a & \ja{あ} & \ko{아이} 孩子\\
+\ko{ㅓ} & \ipa{ʌ} & “饿”的尾音，嘴张大 & cup 的 u & 没有 & \ko{어머니} 母亲\\
+\ko{ㅗ} & \ipa{o} & “欧”的开头，嘴唇更圆 & 没有 & \ja{お}，嘴唇更圆 & \ko{오이} 黄瓜\\
+\ko{ㅜ} & \ipa{u} & 乌 wū & too 的 oo & \ja{う}，嘴唇撮圆 & \ko{우리} 我们\\
+\ko{ㅡ} & \ipa{ɯ} & “四”的韵母，舌尖放平 & 没有 & \ja{う}，嘴角拉开 & \ko{그} 那个\\
+\ko{ㅣ} & \ipa{i} & 衣 yī & see 的 ee & \ja{い} & \ko{이} 牙\\
+\ko{ㅔ、ㅐ} & \ipa{e} & “也”的后半 & bed 的 e & \ja{え} & \ko{새} 鸟\\
+\krgroup{前面加 y 的元音}
+\ko{ㅑ} & \ipa{ja} & 呀 yā & yard 的 ya & \ja{や} & \ko{야구} 棒球\\
+\ko{ㅕ} & \ipa{jʌ} & 没有 & young 的 you & 没有 & \ko{여자} 女人\\
+\ko{ㅛ} & \ipa{jo} & 哟 yō & 没有 & \ja{よ}，嘴唇更圆 & \ko{요리} 菜\\
+\ko{ㅠ} & \ipa{ju} & 没有 & you & \ja{ゆ}，嘴唇撮圆 & \ko{우유} 牛奶\\
+\ko{ㅖ、ㅒ} & \ipa{je} & 耶 yē & yes 的 ye & \ja{イェ} & \ko{얘기} 聊天\\
+\krgroup{词首和词中不同的辅音，写成“词首 → 词中”}
+\ko{ㄱ} & \ipa{k} → \ipa{ɡ} & 在 k 和 g 之间 & again 的 g & \ja{カ}行 → \ja{ガ}行 & \ko{고기} 肉\\
+\ko{ㄷ} & \ipa{t} → \ipa{d} & 在 t 和 d 之间 & idea 的 d & \ja{タ}行 → \ja{ダ}行 & \ko{다리} 腿\\
+\ko{ㅂ} & \ipa{p} → \ipa{b} & 在 p 和 b 之间 & about 的 b & \ja{パ}行 → \ja{バ}行 & \ko{바지} 裤子\\
+\ko{ㅈ} & \ipa{t͡ɕ} → \ipa{d͡ʑ} & 在 q 和 j 之间 & magic 的 g & \ja{チャ}行 → \ja{ジャ}行 & \ko{모자} 帽子\\
+\krgroup{其他辅音}
+\ko{ㄴ} & \ipa{n} & 那 nà & no & \ja{ナ}行 & \ko{나무} 树\\
+\ko{ㅁ} & \ipa{m} & 妈 mā & me & \ja{マ}行 & \ko{머리} 头\\
+\ko{ㄹ} & \ipa{ɾ} & 没有 & 美音 water 的 t & \ja{ラ}行 & \ko{노래} 歌\\
+\ko{ㅅ} & \ipa{s}、\ipa{ɕ} & 三 sān、西 xī，再松些 & 没有 & \ja{サ}行 & \ko{소} 牛\\
+\ko{ㅎ} & \ipa{h} & “喝”的 h，再轻些 & he & \ja{ハ}行 & \ko{하루} 一天\\
+\end{krtab}
+
+\sect{笔顺}
+和汉字一样，先上后下，先左后右。数字写在每一笔开始的地方。
+
+\begin{full}\begin{mplibcode}
+beginfig(4); u:=1.24mm;
+ numeric cx,cy;
+ vardef at(expr n,m)= cx:=n*11.75u; cy:=-m*11.6u; draw ((0,0)--(10u,0)--(10u,10u)--(0,10u)--cycle) shifted (cx,cy) withpen pencircle scaled .35pt withcolor \mpcolor{krslate!45}; enddef;
+ vardef st(expr p)= draw (p scaled u) shifted (cx,cy) withpen pencircle scaled 1.15mm withcolor \mpcolor{krslate}; enddef;
+ vardef no(expr t,a,b)= label(t,(cx+a*u,cy+b*u)); enddef;
+ picture N[]; N1:=btex \fontsize{8pt}{8pt}\selectfont{\color{krsound}\sffamily\bfseries 1} etex; N2:=btex \fontsize{8pt}{8pt}\selectfont{\color{krsound}\sffamily\bfseries 2} etex;
+ N3:=btex \fontsize{8pt}{8pt}\selectfont{\color{krsound}\sffamily\bfseries 3} etex; N4:=btex \fontsize{8pt}{8pt}\selectfont{\color{krsound}\sffamily\bfseries 4} etex;
+ at(0,0); st((2.4,7.2)--(7.4,7.2)--(7.4,2)); no(N1,1.3,8.1);
+ at(1,0); st((2.8,7.8)--(2.8,2.4)--(7.8,2.4)); no(N1,1.4,8.2);
+ at(2,0); st((2.8,7.5)--(7.4,7.5)); st((2.8,7.5)--(2.8,2.4)--(7.8,2.4)); no(N1,1.4,8.4); no(N2,1.4,5.6);
+ at(3,0); st((2.8,7.9)--(7.3,7.9)--(7.3,5.1)); st((2.8,5.1)--(7.3,5.1)); st((2.8,5.1)--(2.8,2.2)--(7.8,2.2)); no(N1,1.4,8.6); no(N2,1.4,5.8); no(N3,1.4,3);
+ at(4,0); st((2.8,7.4)--(2.8,2.4)); st((2.8,7.4)--(7.4,7.4)--(7.4,2.4)); st((2.8,2.4)--(7.4,2.4)); no(N1,1.4,6.6); no(N2,4.4,8.9); no(N3,1.4,2.4);
+ at(5,0); st((2.8,7.9)--(2.8,2.2)); st((7.4,7.9)--(7.4,2.2)); st((2.8,5.2)--(7.4,5.2)); st((2.8,2.2)--(7.4,2.2)); no(N1,1.4,8.4); no(N2,5.9,8.4); no(N3,1.4,5.2); no(N4,1.4,2.2);
+ at(6,0); st((5.1,7.9){dir 262}..{dir 225}(2,2.2)); st((4.7,5.4)..{dir 310}(8,2.2)); no(N1,3.4,8.4); no(N2,7,6);
+ at(7,0); st((5,7.6){left}..(2.4,5)..(5,2.4)..(7.6,5)..cycle); no(N1,5,9.2);
+ at(8,0); st((2.3,7.5)--(7.7,7.5)); st((5,7.5){dir 262}..{dir 225}(2,2.2)); st((4.6,5)..{dir 310}(8,2.2)); no(N1,1.3,8.6); no(N2,2.8,5.8); no(N3,7.1,5.5);
+ at(9,0); st((3.7,8.7)--(6.3,8.7)); st((2,6.9)--(8,6.9)); st((5,5.3){left}..(3,3.4)..(5,1.5)..(7,3.4)..cycle); no(N1,2.3,8.9); no(N2,1,5.9); no(N3,7.7,4.6);
+ at(0,1); st((4,8.3)--(4,1.7)); st((4,5)--(7,5)); no(N1,2.6,8.2); no(N2,6.4,6.5);
+ at(1,1); st((3,5)--(6,5)); st((6,8.3)--(6,1.7)); no(N1,2.4,6.5); no(N2,7.4,8.2);
+ at(2,1); st((5,7.2)--(5,3.4)); st((1.9,3.4)--(8.1,3.4)); no(N1,3.6,7.4); no(N2,1.5,4.9);
+ at(3,1); st((1.9,6.6)--(8.1,6.6)); st((5,6.6)--(5,2.4)); no(N1,1.5,8.1); no(N2,3.6,4.7);
+ at(4,1); st((1.9,5)--(8.1,5)); no(N1,1.5,6.5);
+ at(5,1); st((5,8.3)--(5,1.7)); no(N1,3.6,8.2);
+ at(6,1); st((2.2,5)--(4.6,5)); st((4.6,8)--(4.6,2)); st((7.4,8.3)--(7.4,1.7)); no(N1,1.6,6.5); no(N2,3.2,8.4); no(N3,6,8.4);
+ at(7,1); st((3.2,8)--(3.2,2)); st((3.2,5)--(6.6,5)); st((6.6,8.3)--(6.6,1.7)); no(N1,1.8,8.2); no(N2,4.9,6.4); no(N3,8,8.2);
+endfig;
+\end{mplibcode}\end{full}\par\vspace{1.4mm}
+
+\ko{ㅇ} 从上面起笔，逆时针转一圈。印刷体上面的小点，手写时不写。\ko{ㅈ} 也可以两笔写完，横和左撇连成一笔。带 y 的元音照这个顺序多写一根短划。
+
+\sect[hanja]{一个汉字一个方块}
+你认识的汉字词，在韩语里有三条好记的规律：
+
+\textbf{一个汉字正好一个音节}　日语的音读常常占两拍，\krhan{世界} 是「\ja{せかい}」，三拍。韩语是 \ko{세계}，两个方块。
+
+\textbf{没有训读}　\krhan{海} 只读 \ko{해}。大海叫 \ko{바다}，不能写成 \krhan{海}。
+
+\textbf{读音固定}　初级和中级词汇用到 1,347 个汉字，真有两种读音的只有 13 个，例如 \krhan{車} 读 \ko{차} 或 \ko{거}。\sidenote{怎么数的}{下面说的词首变化不算在内。数法见附册。}
+
+所以学一个字，后面一串词都能认：
+
+\begin{krtab}[color=hanja]{LLL}{汉字 & 读音 & 在哪些词里}
+\krhan{地} & \ko{지} & \ko{지도} \krhan{地圖}　\ko{지하} \krhan{地下}　\ko{지구} \krhan{地球}\\
+\krhan{由} & \ko{유} & \ko{이유} \krhan{理由}　\ko{자유} \krhan{自由}\\
+\krhan{無} & \ko{무} & \ko{무료} \krhan{無料}　\ko{무리} \krhan{無理}\\
+\krhan{理} & \ko{리}，词首 \ko{이} & \ko{무리} \krhan{無理}　\ko{요리} \krhan{料理}　\ko{이유} \krhan{理由}　\ko{이해} \krhan{理解}\\
+\krhan{料} & \ko{료}，词首 \ko{요} & \ko{무료} \krhan{無料}　\ko{재료} \krhan{材料}　\ko{요리} \krhan{料理}\\
+\end{krtab}
+
+后两行在词首换了写法。这也有规律，第 5 课讲。
+
+反过来，一个音节可以是很多汉字。韩国电脑用的字集有 4,620 个汉字，读 \ko{사} 的占 60 个：\ko{교사} \krhan{敎師} 的 \krhan{師}，\ko{사고} \krhan{事故} 的 \krhan{事}，\ko{이사} \krhan{移徙} 的 \krhan{徙}，都是 \ko{사}。所以要整个词一起记。
+
+\sect{词汇}
+\begin{krtab}[color=hanja]{LLLLLLLLL}{谚文 & 汉字 & 发音 & 谚文 & 汉字 & 发音 & 谚文 & 汉字 & 发音}
+\krgroup{看汉字就懂}
+\vocab[谚文,汉字,发音][3]{1}{A}
+\end{krtab}
+
+\begin{krtab}[color=hanja,split]{LLLLLL}{谚文 & 汉字 & 发音 & 日语 & 中文 & 提示}
+\krgroup{中文和日语说法不同，韩语跟其中一边}
+\vocab{1}{B}
+\krgroup{字面相同，意思跟两边都不同}
+\vocab{1}{C}
+\krgroup{今天只有韩语这么说}
+\vocab{1}{F}
+\end{krtab}
+
+\begin{krtab}[split]{LLLLLLLL}{谚文 & 发音 & 日语 & 中文 & 谚文 & 发音 & 日语 & 中文}
+\vocab[谚文,发音,日语,中文][2]{1}{D}
+\end{krtab}
+动词的原形都以 \ko{다} 结尾，词典里也这么写，就像日语动词都收在ウ段。\sidenote{家里人}{\ko{누나} 是弟弟叫姐姐。妹妹叫姐姐用另一个词，第 3 课学。}
+
+\begin{krtab}{LLLLLLLL}{外来词 & 英语 & 日语 & 中文 & 外来词 & 英语 & 日语 & 中文}
+\vocab[谚文,提示,日语,中文][2]{1}{E}
+\end{krtab}
+
+\sect{马上能用的话}
+下面这些话一个收音都没有，今天就能说。句子怎么组成先不管，整句记住。
+
+\begin{krtab}[lead=17]{LLLL}{韩语 & 发音 & 日语 & 什么时候说}
+\ko{어서 오세요} & \ipaof{어서 오세요} & \ja{いらっしゃいませ} & 店员招呼客人\\
+\ko{여기요} & \ipaof{여기요} & \ja{すみません} & 叫店员过来\\
+\ko{이거 주세요} & \ipaof{이거 주세요} & \ja{これください} & 指着东西要\\
+\ko{우유 주세요} & \ipaof{우유 주세요} & \ja{牛乳ください} & 要牛奶\\
+\ko{네} & \ipaof{네} & \ja{はい} & 答应，同意\\
+\ko{아니요} & \ipaof{아니요} & \ja{いいえ} & 不同意\\
+\ko{그래요?} & \ipaof{그래요} & \ja{そうですか} & 听到新消息\\
+\ko{어디 가세요?} & \ipaof{어디 가세요} & \ja{お出かけですか} & 路上碰见熟人\\
+\ko{하지 마세요} & \ipaof{하지 마세요} & \ja{やめてください} & 请对方别这样\\
+\end{krtab}
+把 \ko{우유} 换成 \ko{주스}、\ko{바나나}、\ko{오이}，就能买别的。\ko{주세요} 和 \ko{-세요} 的来历，第 10 课讲。
+
+\sect{练习}
+\question{拼成方块，再读出来：\krlist{ㄴㅏㅁㅜ ㅇㅜㅇㅠ ㄱㅗㄱㅜㅁㅏ ㅅㅔㄱㅖ ㅇㅓㅁㅓㄴㅣ ㄷㅡㄹㅏㅁㅏ}}
+\question{哪些词里有要撮圆嘴唇的元音？\krlist{나무 여기 고기 머리 우유 아이 요리 바지 누나 허리}}
+\question{写出 IPA：\krlist{여기 모자 바다 시내 주스 하루}}
+\question{用前面学过的字，写出这些词的谚文：\krhan{地理}、\krhan{地下道}、\krhan{道理}、\krhan{事由}、\krhan{敎材}、\krhan{後世}}
+\question{分成汉字词、固有词、外来词三组：\krlist{지하 하루 메모 바지 배우 라디오 휴지 머리 드라마 도로 아래}}
+\question{用刚学的句子说：请给我果汁。不，请给我牛奶。}
+
+\sect{例题}
+\question{韩检 5 级型。「\ja{歌}」的正确写法是哪个？}
+\choices{노래}{노레}{너래}{누래}
+\question{韩检 5 级型。「\ja{ここ}」的正确写法是哪个？}
+\choices{어기}{여기}{유기}{여지}
+\question{哪个词里有辅音变浊？}
+\choices{가수}{시내}{모자}{주스}
+\question{韩检 5 级型。「\ja{木}」是哪个？}
+\choices{나라}{나무}{바다}{머리}
+\question{\ko{가다} 的反义词是哪个？}
+\choices{보다}{자다}{하다}{오다}
+
+\sect[hanja]{阅读：地图上的地名}
+这 13 个地名都没有收音，现在就能读。先盖住表格，看着地图读一遍，再用罗马字对答案。
+
+\begin{full}
+\begin{minipage}[t]{62mm}\vspace{0pt}
+\begin{mplibcode}
+beginfig(5); numeric k,l; k:=12.2mm; l:=15mm;
+ vardef g(expr a,b)= ((a-125.75)*k,(b-33)*l) enddef;
+ path sea; sea:=g(128.36,38.61)--g(128.60,38.21)--g(128.83,37.89)--g(128.95,37.78)--g(129.12,37.52)--g(129.34,37.23)--g(129.42,36.99)--g(129.46,36.68)--g(129.39,36.36)--g(129.40,36.13)--g(129.38,36.03)--g(129.57,36.08)--g(129.51,35.80)--g(129.45,35.62)--g(129.36,35.36)--g(129.22,35.24)--g(129.16,35.16)--g(128.97,35.04)--g(128.70,35.10)--g(128.58,35.18)--g(128.42,34.83)--g(128.07,34.93)--g(127.80,34.95)--g(127.70,34.92)--g(127.74,34.74)--g(127.50,34.85)--g(127.32,34.46)--g(127.12,34.52)--g(127.10,34.72)--g(126.95,34.55)--g(126.80,34.55)--g(126.53,34.30)--g(126.28,34.65)--g(126.38,34.78)--g(126.32,34.95)--g(126.40,35.27)--g(126.47,35.62)--g(126.60,35.80)--g(126.65,35.98)--g(126.52,36.10)--g(126.50,36.32)--g(126.33,36.45)--g(126.14,36.79)--g(126.42,37.00)--g(126.65,37.03)--g(126.85,36.93)--g(126.68,37.15)--g(126.65,37.28)--g(126.62,37.45)--g(126.55,37.65)--g(126.67,37.78)--g(126.68,37.95)--g(126.95,38.13)--g(127.2,38.30)--g(127.7,38.33)--g(128.05,38.30)--g(128.25,38.40)--cycle;
+ fill sea withcolor \mpcolor{krslatebg}; draw sea withpen pencircle scaled .9mm withcolor \mpcolor{krslatebg};
+ vardef isle(expr a,b,p,q)= fill fullcircle xscaled (2p*k) yscaled (2q*l) shifted g(a,b) withcolor \mpcolor{krslatebg}; enddef;
+ isle(126.55,33.38,.42,.17); isle(128.62,34.86,.14,.15); isle(127.90,34.80,.13,.10); isle(126.25,34.47,.14,.10); isle(126.45,37.70,.12,.09); isle(126.96,33.51,.05,.04); isle(126.27,33.12,.03,.03); isle(126.62,37.17,.03,.03);
+ vardef town(expr p)= fill fullcircle scaled 1.7mm shifted p withcolor \mpcolor{krsound}; enddef;
+ vardef big(expr p)= draw fullcircle scaled 1.7mm shifted p withpen pencircle scaled .5pt withcolor \mpcolor{krslate}; enddef;
+ big(g(126.99,37.56)); label.lft(btex \fontsize{8pt}{8pt}\selectfont 首尔 etex,g(126.93,37.60));
+ big(g(129.08,35.18)); label.bot(btex \fontsize{8pt}{8pt}\selectfont 釜山 etex,g(129.12,35.07));
+ town(g(127.14,37.59)); label.rt(btex \ko{구리} etex,g(127.18,37.64));
+ town(g(127.63,37.30)); label.rt(btex \ko{여주} etex,g(127.67,37.30));
+ town(g(126.62,37.17)); label.lft(btex \ko{제부도} etex,g(126.58,37.17));
+ town(g(126.91,36.28)); label.rt(btex \ko{부여} etex,g(126.95,36.28));
+ town(g(128.34,36.12)); label.rt(btex \ko{구미} etex,g(128.38,36.12));
+ town(g(127.66,36.01)); label.lft(btex \ko{무주} etex,g(127.62,35.96));
+ town(g(127.46,35.20)); label.rt(btex \ko{구례} etex,g(127.50,35.22));
+ town(g(126.72,35.03)); label.rt(btex \ko{나주} etex,g(126.76,35.03));
+ town(g(127.66,34.76)); label.bot(btex \ko{여수} etex,g(127.66,34.70));
+ town(g(128.60,34.87)); label.bot(btex \ko{거제} etex,g(128.62,34.78));
+ town(g(126.52,33.50)); label.top(btex \ko{제주} etex,g(126.52,33.55));
+ town(g(126.96,33.51)); label.rt(btex \ko{우도} etex,g(127.00,33.53));
+ town(g(126.27,33.12)); label.rt(btex \ko{마라도} etex,g(126.31,33.10));
+endfig;
+\end{mplibcode}
+\end{minipage}\hfill
+\begin{minipage}[t]{80mm}\vspace{0pt}
+\begin{krtab}[color=hanja,lead=17]{LLLL}{谚文 & 汉字 & 罗马字 & 是什么地方}
+\ko{구리} & \krhan{九里} & Guri & 首尔东边的城市\\
+\ko{여주} & \krhan{驪州} & Yeoju & 世宗的陵墓在这里\\
+\ko{제부도} & \krhan{濟扶島} & Jebudo & 退潮时有路上岛\\
+\ko{부여} & \krhan{扶餘} & Buyeo & 百济最后的都城\\
+\ko{구미} & \krhan{龜尾} & Gumi & 电子工业城市\\
+\ko{무주} & \krhan{茂朱} & Muju & 山区，有滑雪场\\
+\ko{구례} & \krhan{求禮} & Gurye & 智异山脚下\\
+\ko{나주} & \krhan{羅州} & Naju & 梨的产地\\
+\ko{여수} & \krhan{麗水} & Yeosu & 南海岸的港口\\
+\ko{거제} & \krhan{巨濟} & Geoje & 第二大岛\\
+\ko{제주} & \krhan{濟州} & Jeju & 最大的岛\\
+\ko{우도} & \krhan{牛島} & Udo & 形状像卧着的牛\\
+\ko{마라도} & \krhan{馬羅島} & Marado & 最南端\\
+\end{krtab}
+\end{minipage}
+\end{full}
+
+\ko{여주} 的世宗，就是创制谚文的国王。
+
+\question{“州”和“岛”各读什么？有一个地名的 \ko{주} 是另一个汉字，是哪个？}
+\question{\ko{구리}、\ko{구미}、\ko{구례}，第一个汉字相同吗？}
+
+\sect{课末重读：倒着念也是词}
+每对词的音节顺序正好相反。从左往右读一遍，再从右往左读一遍。\g{이사}\g{사이}\g{유자}\g{시도}\g{고사}\g{모이}\g{다시}\g{시다}\g{하지}\g{자기}\g{기자}\g{기러기}\g{아시아}\g{오디오}
+
+\begin{krtext}[size=13,lead=24]
+소주~↔~주소 \quad 이사~↔~사이 \quad 자유~↔~유자 \quad 도시~↔~시도 \quad 사고~↔~고사 \quad 이모~↔~모이 \quad 다시~↔~시다 \quad 지하~↔~하지 \quad 자기~↔~기자
+\end{krtext}
+
+有些词正着念、倒着念都一样：
+
+\begin{krtext}[size=13,lead=24]
+기러기　아시아　오디오
+\end{krtext}
+
+\begin{kranswers}
+\textbf{练习 1}　\ko{나무、우유、고구마、세계、어머니、드라마}。\par
+\textbf{2}　\ko{나무、고기、우유、요리、누나}。\par
+\textbf{3}　\ipaof{여기}　\ipaof{모자}　\ipaof{바다}　\ipaof{시내}　\ipaof{주스}　\ipaof{하루}。\par
+\textbf{4}　\ko{지리、지하도、도리、사유、교재、후세}。\par
+\textbf{5}　汉字词：\ko{지하、배우、휴지、도로}。固有词：\ko{하루、바지、머리、아래}。外来词：\ko{메모、라디오、드라마}。\par
+\textbf{6}　\ko{주스 주세요. 아니요, 우유 주세요.}\par
+\textbf{例题 7}　①。\par
+\textbf{8}　②。\par
+\textbf{9}　③，\ipaof{모자}。\ko{가수} 和 \ko{주스} 的 \ko{ㅅ} 不变浊，\ko{시내} 里没有会变的辅音。\par
+\textbf{10}　②。\par
+\textbf{11}　④，去和来。\par
+\textbf{阅读 12}　“州”读 \ko{주}，“岛”读 \ko{도}。\ko{무주} 的 \ko{주} 是 \krhan{朱}。\par
+\textbf{13}　不同，分别是 \krhan{九}、\krhan{龜}、\krhan{求}。
+\end{kranswers}
+
+\writegrid{写一写}{ㄱ ㄴ ㄷ ㄹ ㅁ ㅂ ㅅ ㅇ ㅈ ㅎ ㅏ ㅓ ㅗ ㅜ ㅡ ㅣ ㅔ ㅐ ㅑ ㅕ ㅛ ㅠ ㅖ ㅒ 나무 바다 우유 여자 지도 주소 요리 세계 어머니 아버지 고구마}
+
+\begin{krorigin}
+《訓民正音》制字解：维基文库，公版，\krurl{https://zh.wikisource.org/wiki/訓民正音}。
+\end{krorigin}

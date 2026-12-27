@@ -21,6 +21,8 @@ SOURCE = "韩国语基础词典"
 LEVELS = {"초급": 1, "중급": 2, "고급": 3}
 # 词典自己标错的读音。입력 词典标 입녁，活用形却标 입력이 [임녀기]；《标准发音法》第 19 条和《우리말샘》都是 임녁
 FIXED = {"입력": "임녁"}
+# 词典没有标出原词的外来词。빵 是日语「パン」传进来的，源头是葡萄牙语 pão
+LOANS = {"빵"}
 INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
 FINALS = [""] + list("ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ")
 # 收音和后面的辅音碰在一起，读音里不该再出现的组合
@@ -84,7 +86,7 @@ def main():
                 diff["词性"] = e["pos"]
             if theirs != ours:
                 diff["发音"] = "/".join(sorted(theirs))
-            if e["kind"] != w["词源"]:
+            if e["kind"] != w["词源"] and w["谚文"] not in LOANS:
                 diff["词源"] = e["kind"]
             rank = (sum({"汉字": 8, "词性": 4, "发音": 2, "词源": 1}[k] for k in diff), LEVELS.get(e["level"], 4))
             if best is None or rank < best[0]:

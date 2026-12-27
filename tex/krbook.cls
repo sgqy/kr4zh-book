@@ -267,6 +267,14 @@
   \hbox to\hsize{\hss\vrule width0pt height8.4mm depth2.2mm{\color{black}\kosetup\kosans\bfseries\fontsize{17pt}{17pt}\selectfont #1}\hss}%
   \hbox to\hsize{\hss\vrule width0pt height3mm depth1.7mm{\krhan{\fontsize{9.3pt}{9.3pt}\selectfont #2}\hskip2mm\color{krslate}\normalfont\fontsize{8pt}{8pt}\selectfont #3}\hss}}}}\hss}\hskip1mm\relax}
 \newcommand\krsigns[1]{\par\addvspace{2mm}\hbox attr\kr@fullattr=1 to\hsize{#1\hss}\nobreak\vskip-.4mm\relax}
+% 菜单、告示、海报：通栏的方框，标题居中。\krboardhead 小标题，\kritem{名称}{价钱}，\krboardline 一行字
+\newbox\kr@board
+\newenvironment{krboard}[1]{\par\addvspace{2.6mm}\begin{lrbox}{\kr@board}\begin{minipage}{\dimexpr\fullw-10mm}\normalcolor\parindent0pt
+  \hbox to\hsize{\hss\kosetup\kosans\bfseries\fontsize{17pt}{24pt}\selectfont #1\hss}\vspace{1mm}\kosetup\fontsize{10.5pt}{21pt}\selectfont}%
+  {\end{minipage}\end{lrbox}\hbox attr\kr@fullattr=1 to\hsize{\fboxsep4.6mm\fboxrule.6pt{\color{krslate}\fbox{\usebox\kr@board}}\hss}\par\addvspace{2.6mm}}
+\newcommand\krboardhead[1]{{\leavevmode\vrule width0pt height16pt\kosans\bfseries\color{krslate}\K{#1}\par}\nobreak\vspace{.6mm}}
+\newcommand\kritem[2]{\hbox to\hsize{\K{#1}\hskip2mm{\color{krslate!45}\leaders\hbox to1.6mm{\hss.\hss}\hfill}\hskip2mm#2}}
+\newcommand\krboardline[1]{\K{#1}\par}
 % 汉文原文，字形用韩国的写法
 \newenvironment{original}{\par\addvspace{1.6mm}\begingroup\leftskip1em\rightskip1em\parindent0pt\hanjafont\fontsize{11.5pt}{20pt}\selectfont}{\par\endgroup\addvspace{1.6mm}}
 % 命令行，照原样排

@@ -16,6 +16,7 @@ import unicodedata
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "/usr/local/texlive/2026/texmf-dist"
 INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
 FINALS = ["无"] + list("ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ")
+VOWELS = "ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"
 ASPIRATED = set("ㅊㅋㅌㅍ")
 
 
@@ -101,6 +102,23 @@ for k, v in by_ending.items():
     show(f"普通话韵尾 {k}", v, 6)
 homophones = collections.Counter(korean[c] for c in common)
 print("同音字最多", homophones.most_common(10), "只有一个字的音节", sum(v == 1 for v in homophones.values()))
+print("在整个编码字集里", collections.Counter(korean[c] for c in ks).most_common(5))
+
+print("\n## 普通话韵母前面有 u 的常用字，韩语是不是 ㅘㅝㅙㅞㅚㅟ")
+MEDIAL = ("ua", "uo", "uai", "uan", "uang")
+GROUPS = (
+    ("gua、guo、kuan、huang 等", lambda h, r: h in ("g", "k", "h") and r in MEDIAL),
+    ("gui、kui、hui", lambda h, r: h in ("g", "k", "h") and r == "ui"),
+    ("yuan、yue", lambda h, r: h == "y" and r in ("uan", "ue")),
+    ("w 开头，wu 除外", lambda h, r: h == "w" and r != "u"),
+    ("其他声母", lambda h, r: h in ("zh", "ch", "sh", "r", "z", "c", "s", "d", "t", "n", "l") and r in MEDIAL + ("ui",)),
+)
+parts = {c: re.match(r"(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?(.*)", plain(mandarin[c])).groups("") for c in common}
+for name, belongs in GROUPS:
+    chars = [c for c in common if belongs(*parts[c])]
+    other = [c + korean[c] for c in chars if VOWELS[(ord(korean[c]) - 0xAC00) % 588 // 28] not in "ㅘㅝㅙㅞㅚㅟ"]
+    print(f"{name} {len(chars)} 字，是的 {len(chars) - len(other)} 字，不是的：{' '.join(other[:12])}")
+print("w 开头、韩语读 ㅁ 的（wu 除外）", " ".join(c + korean[c] for c in common if parts[c][0] == "w" and parts[c][1] != "u" and split_syllable(korean[c])[0] == "ㅁ"))
 
 print("\n## 日本《常用漢字表》里有音读的字")
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "onyomi.tsv"), encoding="utf-8") as f:
