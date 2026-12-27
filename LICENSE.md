@@ -42,22 +42,22 @@ CC 对“花钱代印”的解释，见[材料来源](docs/03-材料来源.md#�
 | 来源 | 用在哪里 | 协议 |
 |---|---|---|
 | 古籍：《訓民正音》《訓蒙字會》《三國史記》《三國遺事》。文本取自[维基文库](https://zh.wikisource.org/)，《三國史記》《三國遺事》的三篇是照汉文原文改写的 | 第一册第 1、2、4、29 课 | 公版 |
-| 1962 年以前去世的作者的作品和同时期的出版物：《독립신문》创刊号、1948 年国语课本、方定焕的四篇童话、金素月《진달래꽃》、尹东柱《서시》《병원》和《새로운 길》、韩龙云《가갸날》、权泰应《감자꽃》。文本取自[维基文库](https://ko.wikisource.org/)和[韩国公共版权作品网](https://gongu.copyright.or.kr/) | 第一册第 14、20、27～29 课，第二册第 1、4、5 单元 | 公版 |
+| 1962 年以前去世的作者的作品和同时期的出版物：《독립신문》创刊号、1948 年国语课本、方定焕的四篇童话和《참된 동정》、姜敬爱《원고 첫 낭독》、金素月《진달래꽃》和《먼 후일》、尹东柱《서시》《병원》和《새로운 길》、韩龙云《가갸날》、权泰应《감자꽃》。文本取自[维基文库](https://ko.wikisource.org/)和[韩国公共版权作品网](https://gongu.copyright.or.kr/) | 第一册第 14、20、27～29 课，第二册第 1、4～6 单元 | 公版 |
 | 法律条文：宪法、《국어기본법》《한국수화언어법》《점자법》。文本取自[国家法令信息中心](https://www.law.go.kr/)和维基文库 | 第一册第 8 课，第二册第 1 单元 | 法律条文，不受著作权法保护 |
 | 韩国国立民俗博物馆《어린이민속사전》《다문화꾸러미》，网站 `www.nfm.go.kr`，照录或改写 | 第一册第 12、13、16、19、23 课，第二册第 2、4 单元 | KOGL 第 1 类型 |
 | 韩国国立民俗博物馆《한국민속대백과사전》，网站 `folkency.nfm.go.kr`，改写 | 第一册第 29 课 | KOGL 第 2 类型 |
 | 韩国国立中央博物馆的藏品说明，网站 `www.museum.go.kr`，改写 | 第一册第 19 课 | KOGL 第 1 类型 |
-| 韩国政府的政策新闻网站 `www.korea.kr`，只用文字，改写 | 第一册第 18、20、22、27 课，第二册第 2～5 单元 | KOGL 第 1 类型 |
+| 韩国政府的政策新闻网站 `www.korea.kr`，只用文字，改写 | 第一册第 18、20、22、27 课，第二册第 2～6 单元 | KOGL 第 1 类型 |
 | 首尔东大门区厅，网站 `www.ddm.go.kr` | 第一册第 26 课 | KOGL 第 1 类型 |
 | 韩国残疾人雇佣公团（한국장애인고용공단）《알기 쉬운 스마트폰 활용법》 | 第一册第 17、24、25 课，第二册第 3 单元 | KOGL 第 2 类型 |
-| 韩国法制处（법제처）“찾기쉬운 생활법령정보”网站 `www.easylaw.go.kr` 的漫画台本，节选或改写 | 第一册第 25 课，第二册第 2、3、5 单元 | 网站允许自由利用，要写明法制处 |
+| 韩国法制处（법제처）“찾기쉬운 생활법령정보”网站 `www.easylaw.go.kr` 的漫画台本，节选或改写 | 第一册第 25 课，第二册第 2、3、5、6 单元 | 网站允许自由利用，要写明法制处 |
 | 韩国法制处《어린이 법제처》，网站 `www.moleg.go.kr`，节选 | 第二册第 3、4 单元 | KOGL 第 2 类型 |
-| [美国之音韩语台](https://www.voakorea.com/)记者自己写的报道，节选 | 第二册第 3、4 单元 | 美国政府作品，公版 |
+| [美国之音韩语台](https://www.voakorea.com/)记者自己写的报道，节选或改写 | 第二册第 3、4、6 单元 | 美国政府作品，公版 |
 | 韩国食品医药品安全处的菜谱数据库，改写 | 第一册第 22 课 | 公共数据，没有使用限制 |
-| [韩国公共版权作品网](https://gongu.copyright.or.kr/)上的三首小学生童诗 | 第一册第 15 课 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [Storybooks Canada](https://www.storybookscanada.ca/) 的故事，韩文译者 Michelle Kim 等 | 第一册第 7、9、10、14、17、19、21、27 课 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。第 7 课一篇是 [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/)，第 17 课一篇是 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| [You Speak Korean!](https://ysk.upenn.domains/)（第 1、2 册是第 2 版），Kim、Curtis、Cho、Kim、Lee-Smith 著 | 第一册第 7、9～11、13、14、16～18、21、22、26～28 课，第二册第 2～5 单元 | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
-| [韩语维基百科](https://ko.wikipedia.org/)的条目，改写 | 第一册第 8、10、11、14～16、21～26、28 课，第二册第 1、4、5 单元 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| [韩国公共版权作品网](https://gongu.copyright.or.kr/)上的五首小学生童诗，《할머니의 곶감》和《레몬맛 사탕》 | 第一册第 15 课，第二册第 6 单元 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Storybooks Canada](https://www.storybookscanada.ca/) 的故事，韩文译者 Michelle Kim 等 | 第一册第 7、9、10、14、17、19、21、27 课，第二册第 6 单元 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)。第 7 课一篇是 [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/)，第 17 课一篇是 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [You Speak Korean!](https://ysk.upenn.domains/)（第 1、2 册是第 2 版），Kim、Curtis、Cho、Kim、Lee-Smith 著 | 第一册第 7、9～11、13、14、16～18、21、22、26～28 课，第二册第 2～6 单元 | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| [韩语维基百科](https://ko.wikipedia.org/)的条目，改写 | 第一册第 8、10、11、14～16、21～26、28 课，第二册第 1、4～6 单元 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | [韩语维基新闻](https://ko.wikinews.org/)的报道，节选或改写 | 第一册第 24、28 课，第二册第 1、5 单元 | 第二册第 1 单元的一篇是 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，其余是 [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/) |
 | [SCP 基金会韩语站](http://scpko.wikidot.com/)的故事，节选或改写 | 第一册第 27 课，第二册第 3 单元 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | [Global Voices](https://ko.globalvoices.org/) 的文章，节选或改写 | 第二册第 1、4、5 单元 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |

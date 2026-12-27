@@ -177,7 +177,7 @@
 2	5	阅读		维基百科	전주한옥마을		100	改写	旅行	https://ko.wikipedia.org/w/index.php?oldid=40799174
 2	5	阅读		You Speak Korean!	주말 여행		185	原文	旅行	https://ysk.upenn.domains/ysk4/chapter/lesson-18-%ec%a2%80-%eb%a9%80%ea%b8%b4-%ed%95%98%ec%a7%80%eb%a7%8c-%ed%95%98%eb%a3%a8%ec%97%90-%ea%b0%94%eb%8b%a4%ec%98%ac-%eb%a7%8c%ed%95%b4%ec%9a%94/
 2	5	阅读		You Speak Korean!	공항 유실물 센터 이용 안내		123	原文	旅行	https://ysk.upenn.domains/ysk4/chapter/lesson-20/
-2	5	阅读		法制处网漫	여행을 떠나요!		136	节选	旅行	https://www.easylaw.go.kr/CSP/csp3/webtoon/getWebtoonDetail.do?webtoonNo=17
+2	5	阅读		法制处网漫	여행을 떠나요!		137	节选	旅行	https://www.easylaw.go.kr/CSP/csp3/webtoon/getWebtoonDetail.do?webtoonNo=17
 2	5	阅读		维基百科	서울 지하철 2호선	外圈和内圈	82	改写	旅行	https://ko.wikipedia.org/w/index.php?oldid=43035751
 2	5	阅读		维基新闻	레드벨벳 슬기와 조이 목소리, 지하철 안내음성에 나온다		65	节选	流行文化	https://ko.wikinews.org/w/index.php?oldid=25812
 2	5	阅读		维基新闻	'한국 최고 오지'도 세 시간이면... 청송 여행 어때요		150	节选	旅行	https://ko.wikinews.org/wiki/'한국_최고_오지'도_세_시간이면..._청송_여행_어때요
@@ -189,13 +189,26 @@
 2	5	网址		다누리	교통1		430		旅行	https://kp-guide.liveinkorea.kr/KOR/3000004/contents.do
 2	5	网址		LangMedia	Traveling by Train				旅行	https://www.langmedia.fivecolleges.edu/resources/south-korea/transportation/traveling-train
 2	5	网址		首尔市政新闻	‘서울물빛나루’ 따라 걸어본 하루		1480		旅行	https://mediahub.seoul.go.kr/archives/2020375
-2	6	精读		김주연	할머니의 곶감	选段	600	节选	当代文学	https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13073173&menuNo=200019
-2	6	阅读		방정환	참된 동정		272	原文	故事	https://ko.wikisource.org/wiki/참된_동정
-2	6	阅读		法制处网漫	소중한 내 친구		230	原文	社会	https://www.easylaw.go.kr/CSP/csp3/webtoon/getWebtoonDetail.do?webtoonNo=31
-2	6	阅读		VOA	“멀티태스킹 능력에 남녀 차이 없어…대화 방식이 중요”		552	原文	健康	https://www.voakorea.com/a/8228323.html
-2	6	阅读		이보라	레몬맛 사탕		793	原文	当代文学	https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13383518&menuNo=200019
-2	6	阅读		강경애	원고 첫 낭독		113	原文	近代文学	https://ko.wikisource.org/wiki/원고_첫_낭독
-2	6	阅读		윤은하	물결이 되어		104	原文	诗歌	https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13372616&menuNo=200019
+2	6	精读		김주연	할머니의 곶감	选段	374	改写	当代文学	https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13073173&menuNo=200019
+2	6	阅读		小学生三行诗	미안해		17	原文	诗歌	https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13210727&menuNo=200019
+2	6	阅读		自编	“네.”		82	自编	日常	
+2	6	阅读		You Speak Korean!	음성 메시지		104	原文	日常	https://ysk.upenn.domains/ysk4/chapter/lesson-16/
+2	6	阅读		自编	한숨과 노래		114	自编	日常	
+2	6	阅读		방정환	참된 동정		115	改写	故事	https://ko.wikisource.org/wiki/참된_동정
+2	6	阅读		法制处网漫	소중한 내 친구		126	节选	社会	https://www.easylaw.go.kr/CSP/csp3/webtoon/getWebtoonDetail.do?webtoonNo=31
+2	6	阅读		维基百科	혈액형 성격설		119	改写	流行文化	https://ko.wikipedia.org/w/index.php?oldid=42853829
+2	6	阅读		강경애	원고 첫 낭독		87	节选	近代文学	https://ko.wikisource.org/wiki/원고_첫_낭독
+2	6	阅读		自编	사과문		69	自编	日常	
+2	6	阅读		VOA	“멀티태스킹 능력에 남녀 차이 없어…대화 방식이 중요”		132	改写	健康	https://www.voakorea.com/a/8228323.html
+2	6	阅读		自编	두 개의 일기		101	自编	日常	
+2	6	阅读		政策新闻	“AI 키오스크에 비친 내 마음”…청년 마음건강도 ‘AI로’		101	改写	健康	https://www.korea.kr/news/reporterView.do?newsId=148957867
+2	6	阅读		이보라	레몬맛 사탕	选段	214	节选	当代文学	https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13383518&menuNo=200019
+2	6	阅读		Storybooks	심베그위레		175	改写	故事	https://www.storybookscanada.ca/stories/ko/0052/
+2	6	阅读		小学生三行诗	사과		17	原文	诗歌	https://gongu.copyright.or.kr/gongu/wrt/wrt/view.do?wrtSn=13210735&menuNo=200019
+2	6	阅读		自编	번역하기 어려운 마음		102	自编	语言	
+2	6	阅读		自编	눈치 점수 테스트		80	自编	日常	
+2	6	阅读		김소월	먼 후일		28	原文	诗歌	https://ko.wikisource.org/wiki/진달래꽃_(시집)/먼_후일
+2	6	网址		LangMedia	Useful Phrases				日常	https://www.langmedia.fivecolleges.edu/resources/south-korea/basic-communications/useful-phrases
 2	7	精读		방정환	까치의 옷		537	改写	故事	https://ko.wikisource.org/wiki/까치의_옷
 2	7	阅读		방정환	호랑이 형님		509	原文	故事	https://ko.wikisource.org/wiki/호랑이_형님
 2	7	阅读		방정환	두더지의 혼인		945	原文	故事	https://ko.wikisource.org/wiki/두더지의_혼인

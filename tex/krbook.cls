@@ -84,8 +84,8 @@
   \kr@saywd=\directlua{tex.sprint(krbook.saywidth("\luaescapestring{\detokenize{#2}}"))}em\relax
   \directlua{krbook.K("\luaescapestring{\detokenize{#2}}")}\par
   \directlua{krbook.hanja=krbook.saved}\endgroup}{}
-% 诗的分节：两节之间多空一点
-\newcommand\krstanza{\par\addvspace{2.4mm}}
+% 诗的分节：两节之间多空一点。页尾放不下两行，就从下一页开始，不把一节拆开
+\newcommand\krstanza{\par\addvspace{2.4mm}\penalty\z@\ifdim\dimexpr\pagegoal-\pagetotal<2\baselineskip \kr@endpage\fi}
 % 课末重读：把前面用 save=名字 存下的课文再排一遍，只留谚文
 \NewDocumentCommand\kragain{O{}m}{
   \par\begingroup\keys_set:nn{krbook/text}{size=10.5,lead=19,#1}
