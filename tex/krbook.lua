@@ -1,10 +1,12 @@
 -- SPDX-License-Identifier: MIT
 -- 《韩语DLC》版式的 Lua 部分：韩文标记、注音、颜色、边栏排布、出页检查、大纲数据、索引
 local M = {
-  out = "screen",      -- screen 彩色屏幕版 / print 彩色印刷版 / mono 单色印刷版
+  out = "screen",      -- screen 屏幕版 / print 印刷版（CMYK）
   level = 3,           -- 颜色用量：3 最多，0 只剩标题
   hanja = "all",       -- 汉字注音：all 全注 / first 首次出现 / hard 只注猜不出的 / none 不注
   gaplimit = 20,       -- 章内页尾留白上限，单位 mm
+  cardlimit = 40,      -- 计划卡片一张不拆成两页，上限放宽
+  cards = false,       -- 正在排计划卡片
   chapter_end = false,
 }
 
@@ -97,8 +99,6 @@ local function pdfcolor(name, stroke)
   local c = M.colors[name]
   if M.out == "print" then
     return string.format("%.3f %.3f %.3f %.3f %s", c.cmyk[1], c.cmyk[2], c.cmyk[3], c.cmyk[4], stroke and "K" or "k")
-  elseif M.out == "mono" then
-    return string.format("%.3f %s", c.gray, stroke and "G" or "g")
   end
   return string.format("%.3f %.3f %.3f %s", c.rgb[1], c.rgb[2], c.rgb[3], stroke and "RG" or "rg")
 end
@@ -109,16 +109,9 @@ function M.setup_colors(out)
     local c = { rgb = {}, cmyk = {} }
     for h in r["屏幕RGB"]:gmatch("%x%x") do c.rgb[#c.rgb + 1] = tonumber(h, 16) / 255 end
     for v in r["印刷CMYK"]:gmatch("[%d.]+") do c.cmyk[#c.cmyk + 1] = tonumber(v) / 100 end
-    c.gray = 1 - tonumber(r["单色K"]) / 100
     M.colors[r["名称"]] = c
-    local model, spec
-    if out == "print" then
-      model, spec = "cmyk", table.concat(c.cmyk, ",")
-    elseif out == "mono" then
-      model, spec = "gray", tostring(c.gray)
-    else
-      model, spec = "HTML", r["屏幕RGB"]
-    end
+    local model, spec = "HTML", r["屏幕RGB"]
+    if out == "print" then model, spec = "cmyk", table.concat(c.cmyk, ",") end
     tex.sprint(string.format("\\definecolor{kr%s}{%s}{%s}", r["名称"], model, spec))
   end
 end
@@ -251,7 +244,7 @@ function M.gloss(word)
   local r = M.lex()[word]
   if not r then tex.error("词库里没有：" .. word) return end
   local han = r["汉字"] ~= "" and ("\\,\\krhan{" .. r["汉字"] .. "}") or ""
-  local pron = r["发音"] ~= "" and ("\\krpron{" .. r["发音"] .. "}") or ""
+  local pron = r["发音"] ~= "" and ("\\penalty0\\krpron{" .. r["发音"]:match("^[^/]+") .. "}") or "" -- 有两种读音时用第一种
   tex.sprint(string.format("\\krglossline{\\ko{%s}%s%s}{%s}{%s}", r["谚文"], han, pron, r["中文"], r["日语"]))
 end
 
@@ -343,12 +336,7 @@ local function draw(kind, w, size)
     local y = -0.24 * size
     return string.format("q %s 1.1 w 1 J [0 2.3] 0 d %.2f %.2f m %.2f %.2f l S Q", pdfcolor("sound", true), 0.6, y, w - 0.4, y)
   elseif kind == "target" then
-    if M.out == "mono" then
-      return string.format("q %s 0.6 w 0 %.2f m %.2f %.2f l S Q", pdfcolor("gram", true), -0.2 * size, w, -0.2 * size)
-    end
     return string.format("q %s %.2f %.2f %.2f %.2f re f Q", pdfcolor("grambg"), -0.6, -0.22 * size, w + 1.2, 1.17 * size)
-  elseif kind == "gram" and M.out == "mono" then
-    return string.format("q %s 0.35 w 0 %.2f m %.2f %.2f l S Q", pdfcolor("gram", true), -0.2 * size, w, -0.2 * size)
   end
 end
 
@@ -610,7 +598,7 @@ local function shipout(root)
   if over > 0.3 * MM then log("超宽", string.format("内容伸出版心 %.1f mm", over / MM)) end
   if last > bottom + tex.dimen["maxdepth"] + BP then log("超高", string.format("内容伸出版心底部 %.1f mm", (last - bottom) / MM)) end
   local gap = (bottom - last) / MM
-  if not M.chapter_end and gap > M.gaplimit then
+  if not M.chapter_end and gap > (M.cards and M.cardlimit or M.gaplimit) then
     log("留白", string.format("页尾空了 %.0f mm", gap))
   end
   if lasthead and not M.chapter_end then log("孤题", "标题落在页尾") end
@@ -732,15 +720,20 @@ function M.splittable(boxnum, full)
     node.write(p)
     room = tex.dimen["textheight"]
   end
-  -- 本页连表头带两行都放不下，就从下一页开始
-  if room < hh + height(body, 1, math.min(#body, 2)) then newpage() end
+  -- 一起放的一小块：组标题连同它的横线和下一行；最后一行连同底线
+  local function chunk(i)
+    while i < #body and (not body[i].row or body[i].group or (i + 1 == #body and not body[#body].row)) do i = i + 1 end
+    return i
+  end
+  -- 本页放不下表头和两行内容，就从下一页开始，免得表头孤零零留在页尾
+  local two = chunk(1)
+  if two < #body then two = chunk(two + 1) end
+  if room < hh + height(body, 1, two) then newpage() end
   for _, r in ipairs(head) do put(node.copy_list(r.box)) end
   room = room - hh
   local i = 1
   while i <= #body do
-    -- 一起放的一小块：组标题连同它的横线和下一行；最后一行连同底线
-    local j = i
-    while j < #body and (not body[j].row or body[j].group or (j + 1 == #body and not body[#body].row)) do j = j + 1 end
+    local j = chunk(i)
     local h = height(body, i, j)
     if h > room then
       newpage()
@@ -856,8 +849,6 @@ local function set(name, value) token.set_macro(name, value, "global") end
 local function out(...) tex.print(table.concat({ ... })) end
 
 -- ---------- 读物：data/readings.tsv 一篇一行，协议查材料台账 ----------
--- 编可商用版时是 false：协议不许商用的材料不收，换成网址
-M.nc = true
 local function squeeze(s)
   return (s:gsub("：", ""):gsub("？", ""):gsub("！", ""):gsub("·", ""):gsub("[%s%p]", ""))
 end
@@ -881,8 +872,6 @@ local function limited(r, what)
   local s = r["网址"] ~= "" and source(r)
   return s and s["限制"]:find(what, 1, true) ~= nil or false
 end
--- 这一版里换成网址的：本来就只给网址，或者可商用版不收
-local function linked(r) return r["栏"] == "网址" or not M.nc and limited(r, "NC") end
 local function readings(n)
   local t = {}
   for _, r in ipairs(rows("readings.tsv")) do
@@ -908,7 +897,7 @@ local function license(l)
   end
   if l:find("^CC0") then return "CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/" end
   local k = l:match("^KOGL%-(%d)")
-  if k then return "韩国公共开放许可（KOGL）第 " .. k .. " 类型", "https://www.mcst.go.kr/kor/s_open/kogl/koglType.jsp" end
+  if k then return "韩国公共开放许可（KOGL）第 " .. k .. " 类型" .. (k == "2" and "，不能用于商业目的" or ""), "https://www.mcst.go.kr/kor/s_open/kogl/koglType.jsp" end
   for _, x in ipairs(PLAIN) do
     if l:sub(1, #x[1]) == x[1] then return x[2] end
   end
@@ -1022,7 +1011,7 @@ function M.volumes()
   end
 end
 
--- 数据表里符合条件的行数。cond 写成“列=值,列=值”，“列=”是这一列空着；cond 空着就数全部
+-- 数据表里符合条件的行数。cond 写成“列=值,列=值”，“列=”是这一列空着；cond 空着就数全部。满一千加千分位
 function M.count(name, cond)
   local want, n = {}, 0
   for col, v in cond:gmatch("([^=,]+)=([^=,]*)") do want[col] = v end
@@ -1031,7 +1020,7 @@ function M.count(name, cond)
     for col, v in pairs(want) do ok = ok and r[col] == v end
     if ok then n = n + 1 end
   end
-  tex.sprint(tostring(n))
+  tex.sprint((tostring(n):gsub("^(%d+)(%d%d%d)$", "%1,%2")))
 end
 
 -- 附册里的来源表：可收录 3 篇以上，或者只给网址 10 篇以上的来源
@@ -1120,14 +1109,10 @@ function M.card(n)
     row(t, "语法", forms(n))
   end
   row(t, "汉字", M.mix(u["汉字线"]))
-  local list = { ["精读"] = {}, ["阅读"] = {}, ["非商用"] = {}, ["网址"] = {} }
-  for _, r in ipairs(readings(n)) do
-    local k = linked(r) and "网址" or limited(r, "NC") and "非商用" or r["栏"]
-    table.insert(list[k], r)
-  end
+  local list = { ["精读"] = {}, ["阅读"] = {}, ["网址"] = {} }
+  for _, r in ipairs(readings(n)) do table.insert(list[r["栏"]], r) end
   row(t, "精读", titles(list["精读"]))
   row(t, M.vol == 1 and "阅读" or "泛读", titles(list["阅读"]))
-  row(t, "非商用", titles(list["非商用"]))
   row(t, "网上延伸", titles(list["网址"]))
   flush(t)
 end
@@ -1223,7 +1208,7 @@ function M.index.h()
   end
   for _, v in pairs(by) do
     table.sort(v.words)
-    t[#t + 1] = { key = sortkey(v.ko), text = "\\krhan{" .. v.han .. "}\\hskip.35em\\textbf{\\ko{" .. v.ko .. "}}\\hskip.8em\\ko{" .. table.concat(v.words, "·") .. "}" }
+    t[#t + 1] = { key = sortkey(v.ko), text = "\\krhan{" .. v.han .. "}\\hskip.35em\\textbf{\\ko{" .. v.ko .. "}}\\hskip.8em\\ko{" .. table.concat(v.words, "·\\allowbreak ") .. "}" }
   end
   listing(t, true)
 end
@@ -1233,7 +1218,7 @@ local function quote_url(u) return (u:gsub("[%%#&_]", "\\%0")) end
 function M.links()
   local n = 0
   for _, r in ipairs(rows("readings.tsv")) do
-    if linked(r) then
+    if r["栏"] == "网址" then
       n = n + 1
       out("\\krlinkrow{", M.unitname(r["课"]), "}{", M.mix(r["篇名"]), "}{", r["词节"] ~= "" and "\\hskip.4em " .. r["词节"] .. " 词节" or "", "}{", M.mix(r["来源"]), "}{", quote_url(r["网址"]), "}")
     end
@@ -1252,8 +1237,6 @@ local function linkname(l)
 end
 function M.license(l) tex.sprint(linkname(l)) end
 local function blame(msg) page = tex.count[0] log("协议", msg) end
--- 正在协议不许商用的段落里
-M.innc = false
 -- \krcredit 的内容：这一篇怎么用的、什么协议、有什么条件。篇名要和 readings.tsv 里的一样
 function M.credit(title)
   local hit
@@ -1263,26 +1246,14 @@ function M.credit(title)
   local s = hit and source(hit)
   if not s then blame("readings.tsv 或台账里没有这一篇：" .. title) end
   s, hit = s or { ["协议"] = "", ["限制"] = "", ["状态"] = "已用", ["网址"] = "" }, hit or {}
-  local sa, nc = s["限制"]:find("SA") ~= nil, s["限制"]:find("NC") ~= nil
   if s["状态"] ~= "已用" then blame("台账里的状态还不是“已用”：" .. title) end
   if s["限制"]:find("ND") then blame("协议不许改动，只能给网址：" .. title) end
-  if nc and not M.innc then blame("协议不许商用，要放在 krnc 环境里：" .. title) end
   if current then credited[current["课"] .. title] = true end
   set("kr@crdo", DO[hit["做法"]] or "")
-  set("kr@crlic", linkname(s["协议"]) .. (sa and "，这一篇连同注释和译文都按同一协议使用" or "") .. (nc and "，不能用于商业目的" or ""))
+  set("kr@crlic", linkname(s["协议"]) .. (s["限制"]:find("SA") and "，这一篇连同注释和译文都按同一协议使用" or ""))
   set("kr@crurl", quote_url(s["网址"]))
   -- 政策新闻网要求：链接到它的文章时，同时链接它的版权政策
   if s["网址"]:find("//[%w.]*%.korea%.kr/") then used["政策新闻网的版权政策"] = "https://www.korea.kr/guide/copyRight.do" end
-end
--- 可商用版里，不收的那一篇换成这一行
-function M.skipped(title)
-  for _, r in ipairs(readings(current["课"])) do
-    if r["篇名"] == title then
-      out("\\krskipline{", M.mix(r["来源"] .. "《" .. title .. "》"), "}{", quote_url(r["网址"]), "}")
-      return
-    end
-  end
-  blame("readings.tsv 里没有这一篇：" .. title)
 end
 -- 书末“材料出处”最后一段：用到的协议，全文在哪里
 function M.licenses()
@@ -1292,17 +1263,6 @@ function M.licenses()
   for i, name in ipairs(t) do t[i] = name .. "\\enspace\\krurl{" .. quote_url(used[name]) .. "}" end
   if #t > 0 then out("\\krlictext{", table.concat(t, "；"), "}") end
 end
--- 版权页：这一份能不能整本拿去卖，看写好的课里收了几篇不许商用的
-function M.sale()
-  local n = 0
-  for _, r in ipairs(rows("readings.tsv")) do
-    if r["栏"] ~= "网址" and limited(r, "NC") and written(unitfile(r["课"])) then n = n + 1 end
-  end
-  if not M.nc then out("这是可商用版：协议不许商用的材料没有收，只列网址。整本可以出售，条件是保留署名和各篇的协议说明。")
-  elseif n == 0 then out("协议不许商用的，出处后面会写明。现在写好的课里还没有这样的材料，整本可以出售，条件是保留署名和各篇的协议说明。")
-  else out("其中 " .. n .. " 篇不许商用，出处后面写着“不能用于商业目的”，所以整本不能出售。要出售，请用可商用版，那一版把这几篇换成了网址。") end
-end
-
 -- 附册的两张统计表：题材、协议，各册几篇
 local function spread(groups, belong)
   local n = {}
@@ -1402,7 +1362,7 @@ function M.finish()
   for _, u in ipairs(opened) do
     page = u.page
     for _, r in ipairs(planned[u.n] and {} or readings(u.n)) do
-      if r["做法"] ~= "自编" and not linked(r) and not credited[u.n .. r["篇名"]] then log("协议", M.unitname(u.n) .. "没有写这一篇的出处：" .. r["篇名"]) end
+      if r["做法"] ~= "自编" and r["栏"] ~= "网址" and not credited[u.n .. r["篇名"]] then log("协议", M.unitname(u.n) .. "没有写这一篇的出处：" .. r["篇名"]) end
     end
   end
   local n = {}
@@ -1413,15 +1373,6 @@ function M.finish()
   local s = {}
   for _, k in ipairs({ "折行", "留白", "超宽", "超高", "孤题", "边栏", "颜色", "协议" }) do s[#s + 1] = k .. " " .. (n[k] or 0) end
   texio.write_nl("term and log", "KRSUMMARY\t" .. table.concat(s, "\t") .. "\n")
-  local kept, cut = 0, 0
-  for _, u in ipairs(opened) do
-    for _, r in ipairs(planned[u.n] and {} or readings(u.n)) do
-      if r["做法"] ~= "自编" and r["栏"] ~= "网址" then
-        if linked(r) then cut = cut + 1 else kept = kept + 1 end
-      end
-    end
-  end
-  if kept + cut > 0 then texio.write_nl("term and log", "KRREADINGS\t收录 " .. kept .. "\t换成网址 " .. cut .. "\n") end
 end
 
 return M

@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # ///
 # SPDX-License-Identifier: MIT
-"""检查 data/colors.tsv：对比度、三类色盲下能否分清、印刷用墨、单色印刷能否看清。
+"""检查 data/colors.tsv：对比度、色盲读者能不能把语法标记和正文分开、印刷用墨。
 
 用法：uv run tools/check_colors.py
 色盲模拟用 Machado 等 2009 年的矩阵（严重度 1.0），色差用 CIEDE2000。
@@ -10,7 +10,6 @@
 import csv
 import math
 import sys
-from itertools import combinations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,7 +21,7 @@ SIM = {
 }
 MIN_TEXT = 4.5  # WCAG AA 正文
 MIN_RUBY = 7.0  # 注音只有 6.7 pt，要求更高
-MIN_DE = 11.0   # 任何两种字色在任何一种视觉下的最小色差
+MIN_DE = 25.0   # 语法标记和正文黑字的最小色差。标题用的深灰和黑字差 17.6，细字已经不好认，所以要更大
 
 
 def linear(hexcolor):
@@ -100,17 +99,12 @@ def main():
         if k < 14:
             bad.append(f"{n} 底色太深，黑字对比度只有 {k:.1f}")
 
-    print("字色两两之间的最小色差（含黑色）")
-    pool = {**text, "black": [0, 0, 0]}
+    print("语法标记和正文黑字的色差")
     for view, m in SIM.items():
-        de = {(a, b): ciede2000(lab(simulate(pool[a], m)), lab(simulate(pool[b], m))) for a, b in combinations(pool, 2)}
-        # slate 只用在标题和线条，和正文黑色不需要区分
-        de.pop(("slate", "black"), None)
-        (a, b), v = min(de.items(), key=lambda kv: kv[1])
-        ok = v >= MIN_DE
-        print(f"  {view}  {v:5.1f}  {a}–{b}  {'合格' if ok else '不合格'}")
-        if not ok:
-            bad.append(f"{view}下 {a} 和 {b} 太接近")
+        v = ciede2000(lab(simulate(text["gram"], m)), lab([0, 0, 0]))
+        print(f"  {view}  {v:4.1f}  {'合格' if v >= MIN_DE else '不合格'}")
+        if v < MIN_DE:
+            bad.append(f"{view}下语法标记和正文太接近")
 
     print("印刷用墨")
     for r in rows:

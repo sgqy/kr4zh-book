@@ -26,6 +26,7 @@ from kiwipiepy import Kiwi
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LEVEL = {"초급": 1, "중급": 2, "고급": 3}
 NAMES = {1: "初级", 2: "中级", 3: "高级", 4: "词表以外"}
+PARTICLE_LIKE = {"들", "씩", "쯤"}  # 分词器当后缀，语法表当助词
 kiwi = Kiwi()
 
 
@@ -37,6 +38,7 @@ def tsv(name):
 # ---------- 分词，并把同一个词尾的几种写法归成一种 ----------
 def norm(form, cls):
     if cls == "E":
+        form = re.sub("려는$", "려고", form)  # 가려는 是 가려고 하는 的缩写
         for a, b in (("습니", "ᆸ니"), ("는다", "ᆫ다"), ("은", "ᆫ"), ("을", "ᆯ"), ("음", "ᆷ"), ("읍", "ᆸ"), ("으", "")):
             if form.startswith(a) and form != "으":
                 return b + form[len(a):]
@@ -53,9 +55,12 @@ def analyze(text):
     out = []
     for t in kiwi.tokenize(text):
         tag = t.tag.split("-")[0]
-        if tag in ("XSV", "XSA") and out and out[-1][1] in "NM" and out[-1][4] == t.start:  # 공부 + 하다
-            p = out[-1]
-            out[-1] = [p[0] + t.form, "V", "VV", p[3], t.start + t.len]
+        near = out and out[-1][1] in "NM" and out[-1][4] == t.start
+        if near and tag in ("XSV", "XSA"):  # 공부 + 하다
+            out[-1] = [out[-1][0] + t.form, "V", "VV", out[-1][3], t.start + t.len]
+            continue
+        if near and tag == "XSN" and t.form not in PARTICLE_LIKE:  # 유학 + 생、대표 + 적
+            out[-1] = [out[-1][0] + t.form, "N", out[-1][2], out[-1][3], t.start + t.len]
             continue
         cls = ("E" if tag[0] == "E" else "J" if tag[0] == "J" or tag == "XSN" else "C" if tag in ("VCP", "VCN")
                else "V" if tag[0] == "V" or tag in ("XSV", "XSA") else "N" if tag[0] == "N" or tag == "XR" else "M" if tag[0] in "MI" else "S")
@@ -79,6 +84,16 @@ def patterns():
                 sys.exit(f"这个短例认不出来，换一个：{r['形式']} {e} {m}")
             out.setdefault(tuple(m), (r["形式"], (int(r["册"]), int(r["课"]))))
     return sorted(((k, *v) for k, v in out.items()), key=lambda x: -len(x[0]))
+
+
+def taught_nouns(pats):
+    """语法形式里带的名词，例如 -기 때문에 的 때문：{名词: (册, 课)}"""
+    out = {}
+    for keys, _, at in pats:
+        for form, cls in keys:
+            if cls == "N":
+                out[form] = min(at, out.get(form, at))
+    return out
 
 
 def grammar(ms, pats):
@@ -215,7 +230,7 @@ def check(path, pats, lexicon, db):
                 continue
             whole = "".join(x[0] for x in part) + ("다" if part[-1][1] == "V" else "")
             for w in [whole] if whole in known | new | text.notes else [x[0] + ("다" if x[1] == "V" else "") for x in part]:
-                forms = {w, w[:-2]} if w.endswith("하다") else {w, w[:-1] + "다"} if re.search("[떻렇]게$", w) else {w}
+                forms = {w, re.sub("(하|되|받|시키|당하)다$", "", w), re.sub("([떻렇])게$", r"\1다", w)}
                 count = rate.setdefault(kind, [0, 0])
                 count[0] += 1
                 if forms & known or any(f == h or len(f) > 1 and f in h for f in forms for h in text.hanja):
@@ -252,6 +267,8 @@ def main():
     for r in tsv("lexicon.tsv"):
         lexicon.setdefault(r["谚文"], (int(r["册"]), int(r["课"])))
     pats = patterns()
+    for w, at in taught_nouns(pats).items():
+        lexicon.setdefault(w, at)
     bad = sum(check(f, pats, lexicon, db) for f in files)
     print(f"共 {bad} 处要改" if bad else "没有问题")
     return bad

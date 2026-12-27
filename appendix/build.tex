@@ -1,11 +1,10 @@
 \krchapter{怎么改、怎么编}
-源文件都在 \krurl{https://github.com/sgqy/kr4zh-book}。装好 Docker 以后，先构建一次排版环境，再编想要的那一册或那一课。最后一行检查课文，要另外装 uv：
+整套书的源文件都公开在 \krurl{https://github.com/sgqy/kr4zh-book}，你可以改成适合自己的样子。装好 Docker 以后，先构建一次排版环境，再编想要的那一册或那一课。最后一行检查课文，要另外装 uv：
 
 \begin{krcode}
 docker build -t kr4zh-book docker
 ./build.sh vol1              编第一册
-./build.sh vol1 print        编第一册的彩印版
-./build.sh vol1 nonc         编第一册的可商用版
+./build.sh vol1 print        编第一册的印刷版
 ./build.sh vol1/l12.tex      只编第 12 课
 uv run tools/check\_text.py   查课文有没有用到没教过的语法
 \end{krcode}
@@ -19,7 +18,7 @@ data & 大纲、语法表、词库、颜色和材料台账，都是制表符分�
 tex & 版式\\
 tools、tests & 检查和统计脚本，还有检查程序自己的测试\\
 docker & 排版环境的构建文件\\
-docs & 编写用的规划、规范和校对记录\\
+docs & 编写思路、大纲、材料来源和校对记录\\
 \end{krtab}
 
-改编时请保留每篇下面的出处和书末的“材料出处”，那些材料有各自的协议。
+改编以后可以公开，条件是署名、不用于商业目的。请保留每篇下面的出处和书末的“材料出处”，那些材料有各自的协议。

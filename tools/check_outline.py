@@ -39,7 +39,6 @@ def readings():
     problems, ledger, stat = [], collections.defaultdict(list), collections.defaultdict(list)
     topics = {r["类别"] for r in tsv("topics.tsv")}
     units = {(u["册"], u["课"]) for u in tsv("units.tsv")}
-    left = collections.defaultdict(int)  # 去掉不许商用的，每课还剩几篇
     for r in tsv("sources.tsv"):
         ledger[r["网址"]].append(r)
         if r["状态"] in HAVE and limits(r["协议"]) != r["限制"]:
@@ -55,7 +54,6 @@ def readings():
             bad(f"“栏”或“做法”不对：{place}、{how}")
         if r["类别"] not in topics:
             bad(f"topics.tsv 里没有这个类别：{r['类别']}")
-        limit = ""
         if how != "自编":
             hits = ledger[r["网址"]]
             if len(hits) > 1:
@@ -65,28 +63,23 @@ def readings():
                 continue
             if len({(h["协议"], h["状态"]) for h in hits}) > 1:
                 bad("这个网页上有几份协议不同的文本，篇名要写到能分清是哪一份")
-            source, limit = hits[0], hits[0]["限制"]
+            source = hits[0]
             if source["状态"] not in HAVE - ({"外链"} if place != "网址" else set()):
                 bad(f"台账状态是“{source['状态']}”，不能放在“{place}”")
-            if "ND" in limit and place != "网址":
+            if "ND" in source["限制"] and place != "网址":
                 bad("协议不许改动，只能给网址")
-            if "NC" in limit and (place == "精读" or r["里程碑"]):
-                bad("协议不许商用，不能当精读或里程碑，不然可商用版会缺一块")
             if "没写能不能改编" in source["协议"] and how == "改写":
                 bad("协议没写能不能改编，只能照录或节选")
         if place != "网址":
-            stat[r["册"]].append((r["类别"], int(r["词节"] or 0), how, limit))
-            left[r["册"], r["课"]] += "NC" not in limit
-    problems += [f"第 {v} 册 {n} 去掉不许商用的就没有阅读了" for (v, n), k in sorted(left.items()) if not k]
+            stat[r["册"]].append((r["类别"], int(r["词节"] or 0)))
     for vol, rows in sorted(stat.items()):
-        total, kinds = sum(w for _, w, _, _ in rows), collections.Counter(k for k, *_ in rows)
-        nc = [w for _, w, _, limit in rows if "NC" in limit]
-        print(f"第 {vol} 册选了 {len(rows)} 篇，{total} 词节，{len(kinds)} 类题材；其中不许商用的 {len(nc)} 篇，{sum(nc)} 词节")
+        total, kinds = sum(w for _, w in rows), collections.Counter(k for k, _ in rows)
+        print(f"第 {vol} 册选了 {len(rows)} 篇，{total} 词节，{len(kinds)} 类题材")
         print("  " + "、".join(f"{k} {n}" for k, n in kinds.most_common()))
         if len(kinds) < KINDS:
             problems.append(f"第 {vol} 册只有 {len(kinds)} 类题材，至少要 {KINDS} 类")
         for k, n in kinds.items():
-            words = sum(w for t, w, _, _ in rows if t == k)
+            words = sum(w for t, w in rows if t == k)
             if n > PIECES * len(rows) or words > WORDS * total:
                 problems.append(f"第 {vol} 册“{k}”太多：{n} 篇，{words} 词节")
     print("\n".join(problems), end="\n" if problems else "")

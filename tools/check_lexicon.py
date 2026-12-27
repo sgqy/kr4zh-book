@@ -4,7 +4,9 @@
 
 先运行 tools/build_lexdb.py 建好 ref/lex.db。
 用法：python tools/check_lexicon.py [册 课]，例如 1 12
-同形词按汉字、词性、读音挑最像的一条来比。查不到的词算出错，要人工去查官方网站。
+同形词按汉字、词性、读音挑最像的一条来比。查不到的词，“出处”写的是这部词典就算出错，写的是别的词典就只列出来。
+词典给两种汉字写法的，本书取其中一种。外来词词典不标读音，按 7 个收音的规则推。
+另外不看词典，单独查一遍每个读音，看有没有该变没变的地方，例如 입녁。
 """
 import csv
 import os
@@ -15,10 +17,43 @@ import sys
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 POS = {"名": {"명사", "의존 명사"}, "代": {"대명사"}, "数": {"수사"}, "动": {"동사", "보조 동사"}, "形": {"형용사", "보조 형용사"},
        "副": {"부사"}, "冠": {"관형사"}, "叹": {"감탄사"}, "助": {"조사"}, "尾": {"어미"}, "缀": {"접사"}}
+SOURCE = "韩国语基础词典"
 LEVELS = {"초급": 1, "중급": 2, "고급": 3}
+# 词典自己标错的读音。입력 词典标 입녁，活用形却标 입력이 [임녀기]；《标准发音法》第 19 条和《우리말샘》都是 임녁
+FIXED = {"입력": "임녁"}
+INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
+FINALS = [""] + list("ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ")
+# 收音和后面的辅音碰在一起，读音里不该再出现的组合
+CLASH = [("ㄱㄷㅂ", "ㄴㅁ", "鼻音化"), ("ㄱㄷㅂㅁㅇ", "ㄹ", "ㄹ 变 ㄴ"), ("ㄴ", "ㄹ", "流音化"), ("ㄹ", "ㄴ", "流音化"),
+         ("ㄱㄷㅂ", "ㄱㄷㅂㅅㅈ", "紧音化"), ("ㄱㄷㅂ", "ㅎ", "送气音化"), ("ㄱㄴㄷㄹㅁㅂ", "ㅇ", "连音")]
+
+
+def neutral(s):
+    """词末和辅音前的收音按规则读：로봇 → 로볻"""
+    out = []
+    for i, c in enumerate(s):
+        n = ord(c) - 0xAC00
+        if 0 <= n < 11172 and (i + 1 == len(s) or (ord(s[i + 1]) - 0xAC00) // 588 != 11):
+            c = chr(ord(c) - n % 28 + {2: 1, 24: 1, 19: 7, 20: 7, 22: 7, 23: 7, 25: 7, 26: 17}.get(n % 28, n % 28))
+        out.append(c)
+    return "".join(out)
+
 
 def readings(s):
-    return {x for x in re.sub(r"[ː\s]", "", s).split("/") if x}
+    return {x for x in re.sub(r"[ː:\s]", "", s).split("/") if x}
+
+
+def leftover(reading):
+    """读音里还能再变的地方：입녁 → [입녁 鼻音化]"""
+    out, last = [], ""
+    for i, c in enumerate(reading):
+        n = ord(c) - 0xAC00
+        first, end = INITIALS[n // 588], FINALS[n % 28]
+        out += [f"{reading[i - 1:i + 1]} {what}" for a, b, what in CLASH if last and last in a and first in b]
+        if end and end not in "ㄱㄴㄷㄹㅁㅂㅇ":
+            out.append(f"{c} 收音没归到 7 个读音")
+        last = end
+    return out
 
 
 def main():
@@ -31,15 +66,19 @@ def main():
         words = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
     if len(sys.argv) > 2:
         words = [w for w in words if [w["册"], w["课"]] == sys.argv[1:3]]
-    bad, missing, above = 0, [], []
+    bad, missing, other, above = 0, [], [], []
     for w in words:
         ours = readings(w["发音"]) or {w["谚文"]}
+        for r in ours if w["词源"] != "外" else ():
+            for problem in leftover(r):
+                bad += 1
+                print(f"{w['册']}-{w['课']} {w['谚文']} 发音：{r} 里还有 {problem}")
         best = None
         for e in db.execute("select * from entry where word=?", (w["谚文"],)):
-            theirs = readings(e["pron"]) or {e["word"]}
+            theirs = readings(FIXED.get(e["word"], e["pron"])) or {neutral(e["word"]) if e["kind"] == "外" else e["word"]}
             diff = {}
-            hanja = e["origin"].replace(" ", "") if e["kind"] == "汉" else ""
-            if hanja != w["汉字"]:
+            hanja = re.sub("[ ▽]", "", e["origin"]) if e["kind"] == "汉" else ""  # ▽ 表示读音不是本音，例如 의논
+            if w["汉字"] not in hanja.split("/"):
                 diff["汉字"] = hanja or "（无）"
             if e["pos"] not in POS.get(w["词性"], set()):
                 diff["词性"] = e["pos"]
@@ -50,6 +89,9 @@ def main():
             rank = (sum({"汉字": 8, "词性": 4, "发音": 2, "词源": 1}[k] for k in diff), LEVELS.get(e["level"], 4))
             if best is None or rank < best[0]:
                 best = (rank, e, diff)
+        if best is None and w["出处"] != SOURCE:
+            other.append(w)
+            continue
         if best is None:
             missing.append(w["谚文"])
             bad += 1
@@ -63,6 +105,8 @@ def main():
         if level != "초급":
             above.append(f"{w['谚文']}（{level or '无等级'}）")
     print(f"查了 {len(words)} 个词，不一致 {bad} 处")
+    if other:
+        print("这部词典没收，按“出处”人工核对：" + "、".join(f"{w['谚文']}（{w['出处']}）" for w in other))
     if missing:
         print("词典里没有：" + "、".join(missing))
     if above:

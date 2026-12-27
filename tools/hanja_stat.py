@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: MIT
 """汉字音对应的统计，课文里引用的数字都由这里算出。
 
-数据来自 TeX Live 自带的两个宏包，不用另外下载：
+谚文和普通话读音来自 TeX Live 自带的两个宏包，不用另外下载：
   xetexko 的 hanja_hangul.tab       汉字 → 谚文读音，每字一个读音
   xpinyin 的 xpinyin-database.def   汉字 → 普通话读音，取第一个
+日语音读在 data/onyomi.tsv，取自日本《常用漢字表》（平成 22 年内閣告示第 2 号），共 2,136 字。
 在装了这两个包的 TeX Live 里运行：python3 tools/hanja_stat.py
 """
 import collections
+import os
 import re
 import sys
 import unicodedata
@@ -99,3 +101,22 @@ for k, v in by_ending.items():
     show(f"普通话韵尾 {k}", v, 6)
 homophones = collections.Counter(korean[c] for c in common)
 print("同音字最多", homophones.most_common(10), "只有一个字的音节", sum(v == 1 for v in homophones.values()))
+
+print("\n## 日本《常用漢字表》里有音读的字")
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "onyomi.tsv"), encoding="utf-8") as f:
+    rows = [line.rstrip("\n").split("\t") for line in f][1:]
+velar, labial = collections.defaultdict(lambda: collections.defaultdict(str)), collections.defaultdict(lambda: collections.defaultdict(str))
+for char, old, readings in rows:
+    c = old if old in korean and old in mandarin else char  # 韩语用旧字体
+    if not readings or c not in korean or c not in mandarin:
+        continue
+    sound = "yuè" if c == "樂" and readings.startswith("ガク") else mandarin[c]  # 音读 ガク 对应音乐的 yuè，xpinyin 先列的是 lè
+    head, first = plain(sound)[0], split_syllable(korean[c])[0]
+    if readings[0] in "ガギグゲゴ":  # 只看第一个音读
+        velar["g k j q" if head in "gkjq" else "h x" if head in "hx" else "y w 元音" if head in "ywaoe" else head][first] += c
+    if head == "w":
+        labial["バ行、マ行" if re.search("(^|、)[バビブベボマミムメモ]", readings) else "其他"][first] += c
+for title, table in (("第一个音读以ガ行开头，按普通话声母分", velar), ("普通话以 w 开头，按音读分", labial)):
+    print(f"{title}，共 {sum(len(v) for t in table.values() for v in t.values())} 字")
+    for k, t in table.items():
+        print(f"  {k} {sum(map(len, t.values()))}：" + "  ".join(f"{a} {len(v)}" + (f"（{v}）" if len(v) < 8 else "") for a, v in t.items()))
