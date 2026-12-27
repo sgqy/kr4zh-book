@@ -1271,6 +1271,8 @@ function M.credit(title)
   set("kr@crdo", DO[hit["做法"]] or "")
   set("kr@crlic", linkname(s["协议"]) .. (sa and "，这一篇连同注释和译文都按同一协议使用" or "") .. (nc and "，不能用于商业目的" or ""))
   set("kr@crurl", quote_url(s["网址"]))
+  -- 政策新闻网要求：链接到它的文章时，同时链接它的版权政策
+  if s["网址"]:find("//[%w.]*%.korea%.kr/") then used["政策新闻网的版权政策"] = "https://www.korea.kr/guide/copyRight.do" end
 end
 -- 可商用版里，不收的那一篇换成这一行
 function M.skipped(title)
