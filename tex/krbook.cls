@@ -174,12 +174,12 @@
 % 卡片里的语法：形式和日语尽量不拆开
 \newcommand\krform[2]{\setbox0\hbox{{\color{krgram}\ko{#1}}\hskip.45em\ja{#2}}\ifdim\wd0>\dimexpr\hsize-17mm{\color{krgram}\ko{#1}}\hskip.45em\ja{#2}\else\box0 \fi}
 \newcommand\krformsep{\hskip1.3em plus.8em minus.3em\relax}
-% 阶段测试和模拟考试：答案写在 krtestkey 里，自动排到书末。第一册第 30 课是模拟考试，也用 krtestkey
+% 阶段测试和模拟考试：答案写在 krtestkey 里，排在附册。第一册第 30 课是模拟考试，也用 krtestkey
 \newcommand\krtest[1]{\kr@openunit
   \directlua{krbook.open_test("#1") krbook.watch()}\setcounter{krq}{0}%
   \kr@dest{krt#1}\kr@outline{krt#1}{0}{\kr@uplain}%
   \gdef\kr@hunit{\kr@utitle}\addcontentsline{toc}{krtest}{#1}%
-  \kr@band{测}{\kr@utitle}{\kr@usub}{\textbf{题量}\enspace\kr@ugoal}{\textbf{过关}\enspace\kr@upre}}
+  \kr@band{测}{\kr@utitle}{\kr@usub}{\textbf{题量}\enspace\kr@ugoal}{\textbf{过关}\enspace\kr@upre\hskip1.6em\textbf{没过关}\enspace\kr@ufail\hskip1.6em\textbf{答案}\enspace 在附册}}
 % \sect[颜色]{标题}：hanja 汉字、gram 语法、sound 发音，其余用 slate
 \newcommand\sect[2][slate]{\par\addvspace{4.6mm plus1.2mm minus.6mm}%
   {\attribute\kr@headattr=1 \noindent\sffamily\bfseries\fontsize{13pt}{18pt}\selectfont\color{kr#1}#2\par}\nobreak\vspace{.8mm}}
@@ -260,7 +260,7 @@
 % 描红格，放在课末，行数按剩余版面自动定
 \newcommand\kr@cell[2]{\fboxsep0pt\fboxrule.35pt{\color{krslate!45}\fbox{\hbox to11.2mm{\hss\vrule width0pt height8.1mm depth3.1mm{\color{#1}\kosetup\kosans\fontsize{23pt}{23pt}\selectfont #2}\hss}}}\hskip-.35pt}
 \newcommand\kr@row[1]{\hbox attr\kr@fullattr=1 to\hsize{#1\hss}\nointerlineskip\kern-.35pt}
-\newcommand\writegrid[2]{\krsinglenotes\par\penalty\z@\directlua{krbook.grid("\luaescapestring{\detokenize{#2}}","#1")}\par}
+\newcommand\writegrid[2]{\par\penalty\z@\directlua{krbook.grid("\luaescapestring{\detokenize{#2}}","#1")}\par}
 \newcommand\blank[1][3em]{\mbox{(\hspace{#1})}}
 % 站牌：谚文、汉字、罗马字。\krsigns{\krsign{창동}{倉洞}{Chang-dong}…}，一行放四块，按通栏排
 \newcommand\krsign[3]{\hbox to35.5mm{\fboxsep0pt\fboxrule.4pt{\color{krslate}\fbox{\vbox{\hsize35.2mm\hrule height1.1mm
@@ -284,39 +284,36 @@
 % 一课的答案，放在课末。这里没有旁注，排成通栏
 \newenvironment{kranswers}{\begin{wide}\sect{答案}\begin{krsmall}}{\end{krsmall}\end{wide}}
 
-% ---------- 排到书末的内容 ----------
+% ---------- 排在附册的内容 ----------
 % krtestkey 测试答案，\krcredit 一篇阅读的出处，krorigin 例句等零散材料的出处，\krcite 引用文献（条目在 data/refs.tsv）
+% 编整册时不排，由附册从源文件里收。单编一课时先存下来，另起一页排在最后
 \ExplSyntaxOn
 \tl_new:N\g_kr_keys_tl \tl_new:N\g_kr_origins_tl
-\NewDocumentEnvironment{krtestkey}{+b}{\tl_gput_right:Ne\g_kr_keys_tl{\exp_not:N\kr_key_head:n{\exp_not:V\kr@utitle}\exp_not:n{#1\par}\tl_if_empty:NF\kr@ufail{\exp_not:n{\textbf{没过关}\quad}\exp_not:V\kr@ufail\exp_not:N\par}}}{}
-\NewDocumentEnvironment{krorigin}{+b}{\tl_gput_right:Ne\g_kr_origins_tl{\exp_not:N\kr_origin:nn{\kr@uname}{\exp_not:n{#1}}}}{}
-% \krcredit{篇名}{作者和出处}：在阅读下面排一行，书末“材料出处”再列一次，带网址。做法、协议和条件查 data/，不用自己写
+\NewDocumentEnvironment{krtestkey}{+b}{\tl_gput_right:Nn\g_kr_keys_tl{#1\par}}{}
+\NewDocumentEnvironment{krorigin}{+b}{\tl_gput_right:Ne\g_kr_origins_tl{\exp_not:N\kroriginrow{\kr@uname}{\exp_not:n{#1}}}}{}
+% \krcredit{篇名}{作者和出处}：在阅读下面排一行，附册“材料出处”再列一次，带网址。做法、协议和条件查 data/，不用自己写
 \NewDocumentCommand\krcredit{mm}{\directlua{krbook.credit("\luaescapestring{\detokenize{#1}}")}
   \par\addvspace{1.2mm}{\noindent\fontsize{8pt}{13pt}\selectfont\color{krslate}\kr@crdo #2。\kr@crlic。\par}
-  \tl_gput_right:Ne\g_kr_origins_tl{\exp_not:N\kr_origin:nn{\kr@uname}{\exp_not:V\kr@crdo\exp_not:n{#2。}\exp_not:V\kr@crlic\exp_not:n{。\krurl}{\exp_not:V\kr@crurl}}}}
-\cs_new_protected:Npn\kr_key_head:n #1{\subsect{#1}}
-\cs_new_protected:Npn\kr_origin:nn #1#2{\par\addvspace{1.2mm}\noindent\textbf{#1}\quad #2\par}
-\NewDocumentCommand\krkeys{}{\begin{krsmall}\tl_use:N\g_kr_keys_tl\end{krsmall}}
-\NewDocumentCommand\krorigins{}{\begin{krsmall}\tl_if_in:NnT\g_kr_origins_tl{Tatoeba}{\krtatoeba}\tl_use:N\g_kr_origins_tl\ifkr@book\directlua{krbook.licenses()}\fi\end{krsmall}}
-% 整册的书末：测试答案、网上延伸、参考文献、材料出处，没有内容的一节不排
-\NewDocumentCommand\krbackmatter{}{\krback
-  \tl_if_empty:NF\g_kr_keys_tl{\krchapter{测试答案}\krkeys}
-  \directlua{if~krbook.haslinks()~then~tex.sprint("\\krchapter[\\krlinknote]{网上延伸}\\krlinks")~end}
-  \directlua{if~krbook.cited()~then~tex.sprint("\\krchapter{参考文献}\\krrefs")~end}
-  \tl_if_empty:NF\g_kr_origins_tl{\krchapter{材料出处}\krorigins}}
-% 单编一课时，这些排在课末
-\NewDocumentCommand\krsinglenotes{}{\ifkr@book\else\begin{wide}
-  \tl_if_empty:NF\g_kr_keys_tl{\sect{答案}\krkeys}\tl_gclear:N\g_kr_keys_tl
+  \tl_gput_right:Ne\g_kr_origins_tl{\exp_not:N\kroriginrow{\kr@uname}{\exp_not:V\kr@crdo\exp_not:n{#2。}\exp_not:V\kr@crlic\exp_not:n{。\krurl}{\exp_not:V\kr@crurl}}}}
+\NewDocumentCommand\krsinglenotes{}{\ifkr@book\else\kr@endpage\krwidepages
+  \tl_if_empty:NF\g_kr_keys_tl{\sect{答案}\begin{krkeylist}\tl_use:N\g_kr_keys_tl\end{krkeylist}}
   \directlua{if~krbook.cited()~then~tex.sprint("\\sect{参考文献}\\krrefs")~end}
-  \tl_if_empty:NF\g_kr_origins_tl{\sect{出处}\krorigins}\tl_gclear:N\g_kr_origins_tl\directlua{krbook.clearcites()}\end{wide}\fi}
+  \tl_if_empty:NF\g_kr_origins_tl{\sect{出处}\begin{krsmall}\tl_if_in:NnT\g_kr_origins_tl{Tatoeba}{\krtatoeba}\tl_use:N\g_kr_origins_tl\end{krsmall}}\fi}
 \ExplSyntaxOff
+\newcommand\kroriginrow[2]{\par\addvspace{1.2mm}\noindent\textbf{#1}\quad #2\par}
+% 测试答案排两栏。\krkey{题号}{答案}{说明}，折行时和说明对齐
+\newenvironment{krkeylist}{\par\nobreak\begingroup\columnsep6mm\multicolsep0pt\premulticols0pt\postmulticols0pt\begin{multicols}{2}\raggedcolumns\raggedright\parindent0pt\fontsize{8pt}{13pt}\selectfont}{\end{multicols}\endgroup}
+\newcommand\krkey[3]{\par\hangindent11mm\hangafter1\noindent\hbox to5.4mm{\textbf{#1}\hss}\hbox to5.6mm{#2\hss}#3\par}
+\newcommand\krkeys{\directlua{krbook.keys()}}
+\newcommand\krorigins{\begin{krsmall}\directlua{krbook.origins()}\end{krsmall}}
+\newcommand\krmore{\par\addvspace{1.6mm}\directlua{krbook.more()}\par}
+\newcommand\krmorerow[3]{\par{\noindent\fontsize{9.3pt}{15.6pt}\selectfont\textbf{网上延伸}\enspace\krhref{#1}{《#2》}\hskip.5em #3，网址在附册\par}}
 \newcommand\krtatoeba{Tatoeba 的例句取自 tatoeba.org，协议是 \directlua{krbook.license("CC-BY-2.0-FR")}，作者都自认是韩语母语者。数字是句子编号，后面是作者。本书删改过，词尾换成了学过的形式。\par}
 \newcommand\krlictext[1]{\par\addvspace{1.2mm}\noindent\textbf{协议全文}\quad #1\par}
 \newcommand\krtopicrows{\directlua{krbook.topics()}}
 \newcommand\krlimitrows{\directlua{krbook.limits()}}
-\newcommand\krlinknote{协议不许改动的材料，还有录音和视频，请到原网站看}
 \newcommand\krlinks{\begin{krsmall}\directlua{krbook.links()}\end{krsmall}}
-\newcommand\krlinkrow[5]{\par\hangindent18mm\hangafter1\noindent\makebox[18mm][l]{#1}《#2》#3\quad #4\quad\krurl{#5}\par}
+\newcommand\krlinkrow[5]{\par\hangindent27mm\hangafter1\noindent\makebox[27mm][l]{#1}《#2》#3\quad #4\quad\krurl{#5}\par}
 \newcommand\krdate{\number\year-\two@digits\month-\two@digits\day}
 \newcommand\krvolumerows{\directlua{krbook.volumes()}}
 \newcommand\krledger{\directlua{krbook.ledger()}}
@@ -328,12 +325,11 @@
 \newcommand\krhref[2]{\directlua{krbook.link("\luaescapestring{\detokenize{#1}}")}#2\pdfextension endlink\relax}
 \newcommand\krgoto[2]{\leavevmode\pdfextension startlink attr{/Border[0 0 0]} goto name{#1}\relax #2\pdfextension endlink\relax}
 
-% ---------- 整册：前部、正文、书末 ----------
+% ---------- 整册：前部、正文 ----------
 \newcommand\krfront{\kr@booktrue\directlua{krbook.infront=true}\kr@width{\fullw}\pagenumbering{roman}}
 \newcommand\krmain{\kr@recto\directlua{krbook.front_done()}\kr@width{108mm}\pagenumbering{arabic}}
-\newcommand\krback{\kr@endpage\directlua{krbook.cards=false}\krwidepages\gdef\kr@hpart{书末}}
 \newcommand\krwidepages{\kr@width{\fullw}\global\let\kr@openchapter\kr@flow}
-% 前言、凡例、索引等的标题：\krchapter[小字说明]{标题}。书末接着上一节排，剩的地方不到 70 mm 才另起一页
+% 前言、凡例、索引等的标题：\krchapter[小字说明]{标题}。附册里接着上一节排，剩的地方不到 70 mm 才另起一页
 % \penalty0 让 TeX 先把放不下的几行送到下一页，再量还剩多少
 \newcommand\kr@flow{\par\ifdim\pagetotal>0pt \penalty\z@\fi\ifdim\pagetotal>0pt \ifdim\dimexpr\pagegoal-\pagetotal<70mm \kr@endpage\else\addvspace{9mm}\fi\fi}
 \let\kr@openchapter\kr@endpage

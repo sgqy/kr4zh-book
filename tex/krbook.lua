@@ -1132,14 +1132,11 @@ function M.tocpart(n, pg)
   local p = pick("parts.tsv", "部", n)
   tocrow("\\kr@tocpart{第", DIGITS[tonumber(n)], "部分}{\\krgoto{krp", n, "}{", p["标题"], "}}{", range(p), "}")
 end
-local units_listed -- 课都列完了，后面的是书末各节，前面加一条“书末”
 function M.tocchap(title, pg)
-  if units_listed then tocrow("\\kr@tocpart{\\textbf{书末}}{}{}") units_listed = false end
   tocrow("\\kr@tocrow{}{\\normalfont ", title, "}{}{", pg, "}{krslate}")
 end
 function M.tocunit(n, pg)
   local u = pick("units.tsv", "课", n)
-  units_listed = true
   local gray = written(unitfile(n)) and "black" or GRAY
   tocrow("\\kr@tocrow{", n, "}{\\krgoto{kru", n, "}{\\textbf{", M.mix(u["标题"], "\\kohead"), "}\\hskip.8em{\\fontsize{8pt}{12pt}\\selectfont ",
     M.mix(u["副标题"]), "}}}{", M.mix(u["学完能做"]), "}{", pg, "}{", gray, "}")
@@ -1222,22 +1219,20 @@ function M.pending()
   end
 end
 
--- ---------- 网上延伸和材料出处 ----------
+-- ---------- 出处和协议 ----------
 local function quote_url(u) return (u:gsub("[%%#&_]", "\\%0")) end
-function M.haslinks()
-  for _, r in ipairs(rows("readings.tsv")) do if r["栏"] == "网址" then return true end end
-end
-function M.links()
-  for _, r in ipairs(rows("readings.tsv")) do
+-- \krmore：这一课在网上还能看什么、听什么。点得开，网址印在附册
+function M.more()
+  for _, r in ipairs(readings(current["课"])) do
     if r["栏"] == "网址" then
-      out("\\krlinkrow{", M.unitname(r["课"]), "}{", M.mix(r["篇名"]), "}{", r["词节"] ~= "" and "\\hskip.4em " .. commas(r["词节"]) .. " 词节" or "", "}{", M.mix(r["来源"]), "}{", quote_url(r["网址"]), "}")
+      out("\\krmorerow{", quote_url(r["网址"]), "}{", M.mix(r["篇名"]), "}{", M.mix(r["来源"]), "}")
     end
   end
 end
 
 local DO = { ["原文"] = "", ["节选"] = "节选自", ["改写"] = "改写自" }
 local used = {} -- 用到的协议和全文网址
--- 协议名，点开是全文。用过的记下来，整册的书末再列一次网址
+-- 协议名，点开是全文。用过的记下来，附册再列一次网址
 local function linkname(l)
   local name, full = license(l)
   if not full then return name end
@@ -1246,6 +1241,12 @@ local function linkname(l)
 end
 function M.license(l) tex.sprint(linkname(l)) end
 local function blame(msg) page = tex.count[0] log("协议", msg) end
+-- 一篇怎么用的、什么协议、有什么条件。r 是 readings.tsv 的一行，s 是台账的一行
+local function terms(r, s)
+  -- 政策新闻网要求：链接到它的文章时，同时链接它的版权政策
+  if s["网址"]:find("//[%w.]*%.korea%.kr/") then used["政策新闻网的版权政策"] = "https://www.korea.kr/guide/copyRight.do" end
+  return DO[r["做法"]] or "", linkname(s["协议"]) .. (s["限制"]:find("SA") and "，这一篇连同注释和译文都按同一协议使用" or "")
+end
 -- \krcredit 的内容：这一篇怎么用的、什么协议、有什么条件。篇名要和 readings.tsv 里的一样
 function M.credit(title)
   local hit
@@ -1258,13 +1259,12 @@ function M.credit(title)
   if s["状态"] ~= "已用" then blame("台账里的状态还不是“已用”：" .. title) end
   if s["限制"]:find("ND") then blame("协议不许改动，只能给网址：" .. title) end
   if current then credited[current["课"] .. title] = true end
-  set("kr@crdo", DO[hit["做法"]] or "")
-  set("kr@crlic", linkname(s["协议"]) .. (s["限制"]:find("SA") and "，这一篇连同注释和译文都按同一协议使用" or ""))
+  local how, lic = terms(hit, s)
+  set("kr@crdo", how)
+  set("kr@crlic", lic)
   set("kr@crurl", quote_url(s["网址"]))
-  -- 政策新闻网要求：链接到它的文章时，同时链接它的版权政策
-  if s["网址"]:find("//[%w.]*%.korea%.kr/") then used["政策新闻网的版权政策"] = "https://www.korea.kr/guide/copyRight.do" end
 end
--- 书末“材料出处”最后一段：用到的协议，全文在哪里
+-- “材料出处”最后一段：用到的协议，全文在哪里
 function M.licenses()
   local t = {}
   for name in pairs(used) do t[#t + 1] = name end
@@ -1328,7 +1328,8 @@ end
 
 -- ---------- 参考文献 ----------
 local refs, cited = nil, {}
-function M.cite(keys)
+local gather -- 附册用，在后面定义
+function M.cite(keys, quiet) -- quiet：只记下来，不印
   if not refs then
     refs = {}
     for _, r in ipairs(M.tsv("refs.tsv")) do refs[r["代号"]] = r end
@@ -1339,11 +1340,11 @@ function M.cite(keys)
     cited[k] = true
     t[#t + 1] = esc(refs[k]["简称"])
   end
-  tex.sprint(table.concat(t, "、"))
+  if not quiet then tex.sprint(table.concat(t, "、")) end
 end
 function M.cited() return next(cited) ~= nil end
-function M.clearcites() cited = {} end
 function M.refs()
+  if M.vol == 0 then gather() end
   local t = {}
   for k in pairs(cited) do t[#t + 1] = refs[k] end
   table.sort(t, function(a, b) return a["条目"] < b["条目"] end)
@@ -1351,6 +1352,88 @@ function M.refs()
     local e = esc(r["条目"]):gsub("%*(.-)%*", "\\textit{%1}")
     out("\\par\\hangindent1em\\hangafter1\\noindent ", e, r["网址"] ~= "" and " \\krurl{" .. r["网址"]:gsub("[%%#&_]", "\\%0") .. "}" or "", "\\par")
   end
+end
+
+-- ---------- 附册：测试答案、网上延伸、材料出处、参考文献 ----------
+-- 都从写好的课和测试的源文件里取，编附册时不用先编三册
+local back
+function gather()
+  if back then return back end
+  back = { keys = {}, origins = {}, links = {} }
+  local saved, volumes = M.vol, {}
+  for _, v in ipairs(M.tsv("volumes.tsv")) do volumes[tonumber(v["册"])] = v["册名"] end
+  for v = 1, #volumes do
+    M.vol, cache = v, {}
+    local function scan(f, name, lesson)
+      local s = ("\n" .. readfile(f)):gsub("\n%s*%%[^\n]*", "")
+      for keys in s:gmatch("\\krcite%s*(%b{})") do M.cite(keys:sub(2, -2), true) end
+      for body in s:gmatch("\\begin{krtestkey}(.-)\\end{krtestkey}") do back.keys[#back.keys + 1] = { name = volumes[v] .. "　" .. name, body = body } end
+      local at = 1
+      while at do
+        local a, b = s:find("\\krcredit%s*{", at), s:find("\\begin{krorigin}", at, true)
+        if a and (not b or a < b) then
+          local title, who, stop = s:match("^\\krcredit%s*(%b{})%s*(%b{})()", a)
+          for _, r in ipairs(readings(lesson)) do
+            local src = "{" .. r["篇名"] .. "}" == title and source(r)
+            if src then
+              local how, lic = terms(r, src)
+              back.origins[#back.origins + 1] = { name = volumes[v] .. name, body = how .. who:sub(2, -2) .. "。" .. lic .. "。\\krurl{" .. quote_url(src["网址"]) .. "}" }
+            end
+          end
+          at = stop
+        elseif b then
+          local body, stop = s:match("^\\begin{krorigin}(.-)\\end{krorigin}()", b)
+          back.origins[#back.origins + 1] = { name = volumes[v] .. name, body = body }
+          at = stop
+        else at = nil end
+      end
+    end
+    for _, u in ipairs(rows("units.tsv")) do
+      local n = u["课"]
+      if written(unitfile(n)) then
+        scan(unitfile(n), M.unitname(n), n)
+        for _, r in ipairs(readings(n)) do
+          if r["栏"] == "网址" then back.links[#back.links + 1] = { name = volumes[v] .. M.unitname(n), row = r } end
+        end
+      end
+      for _, t in ipairs(rows("tests.tsv")) do
+        if t["接在"] == n and written(testfile(t["编号"])) then scan(testfile(t["编号"]), t["标题"]) end
+      end
+    end
+  end
+  M.vol, cache = saved, {}
+  return back
+end
+local function lines(s)
+  local t = {}
+  s = s:gsub("^%s+", "")
+  for l in (s .. "\n"):gmatch("(.-)\n") do t[#t + 1] = l end
+  tex.print(t)
+end
+function M.keys()
+  for _, k in ipairs(gather().keys) do
+    out("\\subsect{", k.name, "}\\begin{krkeylist}")
+    lines(k.body)
+    out("\\end{krkeylist}")
+  end
+end
+function M.links()
+  for _, l in ipairs(gather().links) do
+    local r = l.row
+    out("\\krlinkrow{", l.name, "}{", M.mix(r["篇名"]), "}{", r["词节"] ~= "" and "\\hskip.4em " .. commas(r["词节"]) .. " 词节" or "", "}{", M.mix(r["来源"]), "}{", quote_url(r["网址"]), "}")
+  end
+end
+function M.origins()
+  local t = gather().origins
+  for _, o in ipairs(t) do
+    if o.body:find("Tatoeba") then out("\\krtatoeba") break end
+  end
+  for _, o in ipairs(t) do
+    out("\\kroriginrow{", o.name, "}{%")
+    lines(o.body)
+    out("}")
+  end
+  M.licenses()
 end
 
 -- ---------- 整册的 PDF 信息 ----------

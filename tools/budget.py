@@ -19,7 +19,7 @@ GUESS = 0.7                                           # 汉字词里能猜出来
 READING = {1: 15000, 2: 42000, 3: 58800}              # 词节
 INTENSIVE = {2: 600, 3: 900}                          # 每单元精读的词节，其余是泛读
 FRONT = 6                                             # 扉页、前言、凡例、目录
-BACK = 8                                              # 书末：测试答案、网上延伸、参考文献、材料出处
+BACK = {1: 6, 2: 10, 3: 10}                           # 附册里各册的测试答案、网上延伸、材料出处和参考文献
 HANJA_LINES = 4309                                    # 汉字索引写完以后的行数：词表里有 1,975 个字，照词典数据和栏宽算出
 INDEX_WORDS, INDEX_HANJA, INDEX_GRAMMAR = 127, 138, 80  # 索引每页放得下多少：词、汉字索引的行、语法
 NOTES = 7                                             # 附册里的编写说明
@@ -49,7 +49,7 @@ def pieces(vol):
 def volume1():
     lessons = 41 + 25 * 8                                            # 发音课、语法课，后者已含一篇阅读
     more = (READING[1] - 25 * 195) / 215 + (pieces(1) - 25) * 0.48   # 其余的阅读：每页 215 词节，每篇的标题、出处和题目占半页
-    return FRONT + lessons + more + 4 * 3 + BACK                     # 4 次阶段测试，每次 3 页
+    return FRONT + lessons + more + 4 * 3                            # 4 次阶段测试，每次 3 页
 
 
 def volume23(vol):
@@ -61,12 +61,12 @@ def volume23(vol):
             + 0.8 + 1.5 + 0.9)                                       # 写作、例题、答案
     if vol == 2:
         unit += n / 237                                              # 课末重读。第三册不注汉字，不用重读
-    return FRONT + 14 * unit + 2 * 10 + BACK                         # 2 次测试，每次 10 页
+    return FRONT + 14 * unit + 2 * 10                                # 2 次测试，每次 10 页
 
 
 def appendix():
-    """三册合用的索引，加上编写说明"""
-    return 4 + sum(WORDS.values()) / INDEX_WORDS + HANJA_LINES / INDEX_HANJA + len(table("grammar.tsv")) / INDEX_GRAMMAR + NOTES
+    """测试答案、材料出处、三册合用的索引，加上编写说明"""
+    return 4 + sum(BACK.values()) + sum(WORDS.values()) / INDEX_WORDS + HANJA_LINES / INDEX_HANJA + len(table("grammar.tsv")) / INDEX_GRAMMAR + NOTES
 
 
 PAGES = {"第一册": volume1(), "第二册": volume23(2), "第三册": volume23(3), "附册": appendix()}
