@@ -1063,13 +1063,9 @@ function M.unwritten()
   return n - #done, done
 end
 
--- 版权页上的进度
+-- 版权页上，跟在版本日期后面
 function M.progress()
-  local left, done = M.unwritten()
-  if left == 0 then return end
-  local n, kind = left + #done, M.vol == 1 and " 课" or " 个单元"
-  tex.sprint("这一册一共 " .. n .. kind .. "，" .. (#done == 0 and "都还没有写" or "目前只写好了第 " .. table.concat(done, "、") .. (M.vol == 1 and " 课" or " 单元"))
-    .. "。没写的先放一张计划卡片，列出要教什么、读什么。")
+  if M.unwritten() > 0 then tex.sprint("（还没写完）") end
 end
 
 -- 计划卡片
@@ -1320,7 +1316,10 @@ function M.url(u)
     if not first then tex.sprint("\\penalty100 ") end
     first = false
     for ascii, rest in piece:gmatch("([\0-\127]*)([\128-\255]*)") do
-      tex.sprint(-2, ascii)
+      for part, dash in ascii:gmatch("([^-]*)(-?)") do -- 网址里本来就有的连字符，尽量不在后面断开
+        tex.sprint(-2, part)
+        if dash ~= "" then tex.sprint("\\hbox{-}\\penalty9000 ") end
+      end
       if rest ~= "" then tex.sprint((hangul(utf8.codepoint(rest)) and "\\ko{" or "{") .. rest .. "}") end
     end
   end
@@ -1365,6 +1364,7 @@ end
 
 -- ---------- 查重复 ----------
 -- 前言和凡例讲过的事，课文里不再讲；一课里的说明，别的课不照抄。
+-- 选色、校对这类编写上的事只写在文档和附册里，前言、凡例和课文里都不讲。
 -- 只比中文，韩文、日文、题目、答案、标题、表内小标题和书名都不算
 local SKIP = { ko = 1, ja = 1, krhan = 1, ipa = 1, ipaof = 1, krpron = 1, kohead = 1, krword = 1, kry = 3, kryomi = 3, pitch = 2, krlist = 1, krsign = 3,
   g = 1, gform = 2, gphrase = 3, side = 1, grammar = 2, ex = 2, exok = 2, exno = 2, question = 1, questionkeep = 1, choices = 4, sect = 1, subsect = 1,
@@ -1441,9 +1441,11 @@ function M.repeats()
   end
   local function against_front(s, src)
     local text = table.concat(s.han)
-    for _, r in ipairs(src and topics or {}) do
-      for w in (r["说法"] .. "、"):gmatch("(.-)、") do
-        if not s.hit and text:find(w, 1, true) then report(s, src, r["讲过的地方"] .. "讲过") end
+    for _, r in ipairs(topics) do
+      if src or r["讲过的地方"] == "文档和附册" then
+        for w in (r["说法"] .. "、"):gmatch("(.-)、") do
+          if not s.hit and text:find(w, 1, true) then report(s, src, r["讲过的地方"] .. "讲过") end
+        end
       end
     end
     if not s.hit then
@@ -1453,13 +1455,16 @@ function M.repeats()
       end)
     end
   end
-  learn("front/guide.tex", "凡例")
-  if M.frontpages then for _, s in ipairs(sentences(readfile("front/preface.tex"), "front/preface.tex")) do against_front(s) end end
-  learn("front/preface.tex", "前言")
-  if M.frontpages then
-    for _, r in ipairs(rows("parts.tsv")) do for _, s in ipairs(sentences(r["说明"], "data/parts.tsv")) do against_front(s) end end
-    for _, r in ipairs(rows("units.tsv")) do for _, s in ipairs(sentences(r["内容"], "data/units.tsv")) do against_front(s) end end
+  -- 编整册时，前言、凡例、分部说明和大纲也查
+  local function review(f, text)
+    for _, s in ipairs(M.frontpages and sentences(text or readfile(f), f) or {}) do against_front(s) end
   end
+  review("front/guide.tex")
+  learn("front/guide.tex", "凡例")
+  review("front/preface.tex")
+  learn("front/preface.tex", "前言")
+  for _, r in ipairs(rows("parts.tsv")) do review("data/parts.tsv", r["说明"]) end
+  for _, r in ipairs(rows("units.tsv")) do review("data/units.tsv", r["内容"]) end
   local mine, order = {}, {} -- 正在编的课里连着的 10 个字，去别的课里找
   for i, src in ipairs(sources) do
     order[src.file] = i
