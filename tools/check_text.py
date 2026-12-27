@@ -5,17 +5,22 @@
 # SPDX-License-Identifier: MIT
 """查课文里有没有没教过的语法和生词。
 
-用法：uv run tools/check_text.py [vol1/l12.tex ...]    不写文件就查所有写好的课
+用法：uv run tools/check_text.py [vol1/l12.tex ...]    不写文件就查所有写好的课和阶段测试
 
 语法：data/grammar.tsv 的“例”是每个形式的短例，去掉第一个词就是这个形式的样子。
       课文和短例用同一个分词器分析，再逐个比对。形式要在这一课或以前教过，否则要有旁注。
+      “马上能用的话”一节教过的整句，例如 안녕하십니까，后面的课用到时不拆开查。
 生词：每个词要在词库里、有旁注、有汉字注音，或者是专名。初级词可能是前面还没写的课要教的，
       只列出来；超出这一册等级的算错。等级查 ref/lex.db，没有就不分等级。
 生词率：每篇课文里，这一课才出现、又没有汉字可猜的词占多少，按出现次数算。
-不查的：练习里的填空句不完整；\\exno 是错句。
+漏注：第一册的课文和例句里，词库写着汉字的词都要注，“课末重读”除外。同形的词里有一个没有汉字，就不查。人名后面的 씨 不注。
+不查的：练习里的填空句不完整；\\exno 是错句；感叹词。
 """
+import contextlib
 import csv
 import glob
+import io
+import multiprocessing
 import os
 import re
 import sqlite3
@@ -27,7 +32,13 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LEVEL = {"초급": 1, "중급": 2, "고급": 3}
 NAMES = {1: "初级", 2: "中级", 3: "高级", 4: "词表以外"}
 PARTICLE_LIKE = {"들", "씩", "쯤"}  # 分词器当后缀，语法表当助词
+NUMERAL = re.compile("[영일이삼사오육칠팔구십백천만억]{2,}")  # 汉字数词怎么拼第 1 册第 7 课教过，오천、이만 不单独查
+NATIVE = re.compile("(열|스물|서른|마흔|쉰|예순|일흔|여든|아흔)(하나|한|둘|두|셋|세|넷|네|다섯|여섯|일곱|여덟|아홉)")  # 固有数词，第 10 课
 kiwi = Kiwi()
+for name in ("웨이",):  # 分词器不认得的人名
+    kiwi.add_user_word(name, "NNP")
+for form, stem in (("계세요", "계시"), ("드세요", "드시")):  # 分词器常拆成 계세 + 요、드세다
+    kiwi.add_pre_analyzed_word(form, [(stem, "VV"), ("어요", "EF")], 3)
 
 
 def tsv(name):
@@ -159,13 +170,20 @@ class Lesson:
     def __init__(self, path):
         with open(path, encoding="utf-8") as f:
             s = f.read()
+        self.source = s
+        self.wrong = [(s.count("\n", 0, m.start()) + 1, m[0]) for m in re.finditer(r"\{[가-힣]+\|[^{}\u4e00-\u9fff\uf900-\ufaff]+\}", s)]  # 注音里一个汉字也没有
         self.hanja = set(re.findall(r"\{([가-힣]+)\|", s)) | set(re.findall(r"\\krhan\{[^{}]*\}\s*\S?\s*\\ko\{([가-힣]+)\}", s))
         self.notes, self.forms = set(), set()     # 旁注里的词、旁注里的语法
         for args, _, _ in command(s, "gform", 2):
-            self.forms |= {v.translate(COMPAT) for v in variants(args[0])}
+            self.forms |= {v.translate(COMPAT) for f in args[0].split("、") for v in variants(f)}
+        self.notes |= set(re.findall(r"‘([가-힣]+)’\(", s))  # ‘굴묵’(아궁이)，括号里就是解释
         for name, n in (("gphrase", 3), ("g", 1), ("side", 1)):
             for args, _, _ in command(s, name, n):
                 self.notes |= set(re.findall(r"[가-힣]+", args[0]))
+                if name == "gphrase":  # 여쭤보다 的 여쭈다，拆开查时也算有旁注
+                    self.notes |= {x[0] + ("다" if x[1] == "V" else "") for x in analyze(args[0]) if x[1] in "VN"}
+                if name == "gphrase" and re.fullmatch("[가-힣]{3,}", args[0]) and args[0][-1] not in "다요":
+                    kiwi.add_user_word(args[0], "NNG")  # 임팔라 这样的词分词器不认得，会拆开
         self.sentences = []                       # (行号, 句子, 种类)，种类是课文所在小节的标题、例句或题目
         for m in re.finditer(r"\\begin\{krtext\}(\[.*?\])?(.*?)\\end\{krtext\}", s, re.S):
             title = [a[-1] for a, i, _ in command(s, r"sect(?:\[\w+\])?", 1) if i < m.start()]
@@ -194,6 +212,58 @@ class Lesson:
                 self.sentences.append((s.count("\n", 0, start) + 1, clean, kind))
 
 
+# ---------- 漏注的汉字 ----------
+CJK = re.compile("[\u4e00-\u9fff\uf900-\ufaff]")
+BARE = {"씨", "수"}  # 씨 太常见；수 是 -(으)ㄹ 수 있다 的 수，不是数字
+
+
+def flatten(s, i, end, ruby=False):
+    """去掉标记，逐字给出 (字, 在源文件里的位置, 上面有没有汉字)"""
+    while i < end:
+        c = s[i]
+        if c == "\\":  # 命令连同参数一起跳过
+            i = re.compile(r"\\([a-zA-Z]+|.)").match(s, i).end()
+            while s[i:i + 1] == "{":
+                i = braces(s, i)
+        elif c == "{":
+            j = braces(s, i)
+            bar = s.find("|", i, j)
+            yield from flatten(s, i + 1, bar if bar > 0 else j - 1, bar > 0)
+            i = j
+        elif c == "[" and "=" in s[i:s.find("]", i) + 1]:
+            yield from flatten(s, i + 1, s.find("=", i), ruby)
+            i = s.find("]", i) + 1
+        else:
+            if c not in "<>":
+                yield c, i, ruby
+            i += 1
+
+
+def missing_hanja(s, spell):
+    """课文和例句里漏注的词：[(位置, 词, 汉字)]"""
+    again = (s.find("\\sect{课末重读") + len(s)) % len(s)  # 没有这一节就查到底
+    parts = [m.span(2) for m in re.finditer(r"\\begin\{krtext\}(\[.*?\])?(.*?)\\end\{krtext\}", s, re.S) if m.start() < again]
+    parts += [(s.index("{", i) + 1, s.index("{", i) + 1 + len(a[0])) for name in ("ex", "exok") for a, i, _ in command(s, name, 2)]
+    for a, b in parts:
+        chars = list(flatten(s, a, b))
+        for line in re.finditer(r"[^\n]+", "".join(c[0] for c in chars)):
+            for w, cls, tag, x, y in analyze(line[0]):
+                w += "다" if cls == "V" else ""
+                han = spell.get(w)
+                if cls in "VNM" and tag != "IC" and w not in BARE and han:
+                    at = [line.start() + x + k for k, h in enumerate(han) if CJK.match(h) and x + k < y]
+                    if at and not any(chars[k][2] for k in at):
+                        yield chars[at[0]][1], w, han
+
+
+def spelling():
+    """{谚文: 汉字}，同一个谚文只有一种写法的才算"""
+    out = {}
+    for r in tsv("lexicon.tsv"):
+        out.setdefault(r["谚文"], set()).add(r["汉字"])
+    return {w: next(iter(h)) for w, h in out.items() if len(h) == 1 and CJK.search(next(iter(h))) and len(w) == len(next(iter(h)))}
+
+
 def level_of(db, word):
     levels = [LEVEL.get(r[0], 4) for r in db.execute(
         "select coalesce(nullif(g.level,''), e.level) from entry e left join grade g on g.entry=e.id where e.word=?"
@@ -201,22 +271,40 @@ def level_of(db, word):
     return min(levels, default=4)
 
 
-def check(path, pats, lexicon, db):
-    m = re.search(r"vol(\d)/[lu](\d+)\.tex$", path.replace("\\", "/"))
+def set_phrases():
+    """“马上能用的话”一节里整句学的话：[(句子, (册, 课))]，长的在前"""
+    out = []
+    for path in glob.glob(os.path.join(ROOT, "vol*", "l[0-9]*.tex")):
+        at = tuple(map(int, re.search(r"vol(\d)[\\/]l(\d+)", path).groups()))
+        with open(path, encoding="utf-8") as f:
+            part = re.search(r"\\sect\{马上能用的话\}(.*?)\\end\{krtab\}", f.read(), re.S)
+        out += [(w.rstrip("?"), at) for w in re.findall(r"^\\ko\{([^{}]+)\}", part[1], re.M)] if part else []
+    return sorted(out, key=lambda x: -len(x[0]))
+
+
+def check(path, pats, lexicon, db, phrases, spell):
+    m = re.search(r"vol(\d)/([lut])(\d+)\.tex$", path.replace("\\", "/"))
     if not m:
         sys.exit("文件名要像 vol1/l12.tex：" + path)
-    rel, vol, num = m[0], int(m[1]), int(m[2])
+    rel, vol, num = m[0], int(m[1]), int(m[3])
+    if m[2] == "t":  # 阶段测试接在某一课后面，那一课教的也算学过
+        num = next(int(r["接在"]) for r in tsv("tests.tsv") if r["册"] == m[1] and r["编号"] == str(num)) + 0.5
     here, text = (vol, num), Lesson(path)
     known = {w for w, at in lexicon.items() if at < here}
     new = {w for w, at in lexicon.items() if at == here}
-    bad, used, words, rate = [], {}, {}, {}
+    bad, used, words, rate = [f"  第 {line} 行  {w}：汉字的位置上没有汉字" for line, w in text.wrong], {}, {}, {}
+    if vol == 1 and m[2] == "l":
+        bad += [f"  第 {text.source.count(chr(10), 0, i) + 1} 行  {w}：漏了汉字 {han}" for i, w, han in missing_hanja(text.source, spell)]
     for line, s, kind in text.sentences:
+        for phrase, at in phrases:
+            if at < here and len(phrase) > 1:
+                s = re.sub(rf"(?<![가-힣]){phrase}(?![가-힣])", "", s)
         ms, inside = analyze(s), []
         for form, at, a, b in grammar(ms, pats):
             piece = s[a:b]
             inside.append((a, b))
             eojeol = s[s.rfind(" ", 0, a) + 1:(s + " ").find(" ", b)].strip(".,?!‘’“”")
-            noted = any(n in eojeol for n in text.notes if len(n) > 1) or any(
+            noted = piece in known | new or any(n in eojeol for n in text.notes if len(n) > 1) or any(  # 제 是 저 加 의，词库里单列一个词
                 x[0] in v for x in ms if x[3] >= a and x[4] <= b and x[1] in "EJ" for v in text.forms)
             if form:
                 used.setdefault(form, at)
@@ -224,18 +312,22 @@ def check(path, pats, lexicon, db):
                 bad.append(f"  第 {line} 行  {piece or eojeol}（{eojeol}）：" + (f"第 {at[0]} 册第 {at[1]} 课才教 {form}" if form else "语法表里没有这个词尾") + f"  {s}")
         # 生词按空格分开的一段一段查，先看整段的词，再看拆开的词
         for m in re.finditer(r"\S+", s):
-            part = [x for x in ms if x[1] in "VNM" and m.start() <= x[3] < m.end() and x[2] not in ("NNP", "SN")
+            part = [x for x in ms if x[1] in "VNM" and m.start() <= x[3] < m.end() and x[2] not in ("NNP", "SN", "IC")
                     and not any(a <= x[3] and x[4] <= b for a, b in inside)]
             if not part:
                 continue
             whole = "".join(x[0] for x in part) + ("다" if part[-1][1] == "V" else "")
             for w in [whole] if whole in known | new | text.notes else [x[0] + ("다" if x[1] == "V" else "") for x in part]:
-                forms = {w, re.sub("(하|되|받|시키|당하)다$", "", w), re.sub("([떻렇])게$", r"\1다", w)}
+                if NUMERAL.fullmatch(w) and here >= (1, 7) or NATIVE.fullmatch(w) and here >= (1, 10) or w in PARTICLE_LIKE:
+                    continue
+                forms = {w, re.sub("(하|되|받|시키|당하)다$", "", w), re.sub("([떻렇])게$", r"\1다", w), re.sub("(?<=..)님$", "", w)}
                 count = rate.setdefault(kind, [0, 0])
                 count[0] += 1
                 if forms & known or any(f == h or len(f) > 1 and f in h for f in forms for h in text.hanja):
                     continue
-                if forms & new or any(f == n or len(f) > 1 and f in n for f in forms for n in text.notes):
+                stem = m[0].lstrip("‘“(")[:2]  # 여쭤봤어요 和旁注的 여쭤보다 开头相同
+                if forms & new or any(f == n or len(f) > 1 and f in n for f in forms for n in text.notes) or (
+                        w[-1] == "다" and any(len(n) > 2 and n[-1] == "다" and n[:2] == stem for n in text.notes)):
                     count[1] += 1
                     continue
                 words.setdefault(w, (line, s, forms))
@@ -256,20 +348,34 @@ def check(path, pats, lexicon, db):
     return len(bad)
 
 
-def main():
-    sys.stdout.reconfigure(encoding="utf-8")
-    files = [os.path.abspath(f) for f in sys.argv[1:]] or sorted(glob.glob(os.path.join(ROOT, "vol*", "[lu][0-9]*.tex")))
+def run(file):
+    """查一个文件，返回 (几处要改, 打印的内容)"""
     path = os.path.join(ROOT, "ref", "lex.db")
     db = sqlite3.connect(path) if os.path.exists(path) else None
-    if not db:
-        print("没有 ref/lex.db，不分等级。建库：python tools/build_lexdb.py")
     lexicon = {}
     for r in tsv("lexicon.tsv"):
         lexicon.setdefault(r["谚文"], (int(r["册"]), int(r["课"])))
     pats = patterns()
     for w, at in taught_nouns(pats).items():
         lexicon.setdefault(w, at)
-    bad = sum(check(f, pats, lexicon, db) for f in files)
+    phrases, spell = set_phrases(), spelling()
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        bad = check(file, pats, lexicon, db, phrases, spell)
+    return bad, out.getvalue()
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    files = [os.path.abspath(f) for f in sys.argv[1:]] or sorted(glob.glob(os.path.join(ROOT, "vol*", "[lut][0-9]*.tex")))
+    if not os.path.exists(os.path.join(ROOT, "ref", "lex.db")):
+        print("没有 ref/lex.db，不分等级。建库：python tools/build_lexdb.py")
+    bad = 0
+    # 每个文件用一个新进程：旁注里的词会加进分词器，不能带到下一个文件
+    with multiprocessing.Pool(min(4, len(files), os.cpu_count() or 1), maxtasksperchild=1) as pool:
+        for n, text in pool.imap(run, files, chunksize=1):
+            bad += n
+            print(text, end="", flush=True)
     print(f"共 {bad} 处要改" if bad else "没有问题")
     return bad
 

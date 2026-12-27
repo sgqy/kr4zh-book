@@ -90,7 +90,10 @@
   \directlua{krbook.again("#2")}\par\endgroup}
 \ExplSyntaxOff
 % 对话：说话人的名字悬在左边，写在每段开头
-\newcommand\say[1]{\hangindent3.2em\hangafter1\noindent\makebox[3.2em][l]{\fontsize{9.3pt}{12pt}\selectfont\kosans\bfseries\color{krslate}#1}\ignorespaces}
+\newbox\kr@saybox
+\newcommand\say[1]{\hangindent3.2em\hangafter1\noindent\sbox\kr@saybox{\fontsize{9.3pt}{12pt}\selectfont\kosans\bfseries\color{krslate}#1}%
+  \ifdim\wd\kr@saybox>3.2em\ClassError{krbook}{说话人的名字太长：\detokenize{#1}}{最多四个字，不然会压到对话上。}\fi
+  \hbox to3.2em{\unhbox\kr@saybox\hfil}\ignorespaces}
 % 汉字、日语音读、韩语读音，三样不拆行
 \newcommand\kry[3]{\mbox{\krhan{#1} \ja{#2} \ko{#3}}}
 \newcommand\kryomi[3]{\kry{#1}{#2}{#3}\hskip1.1em plus.4em minus.2em\penalty0 }
@@ -267,6 +270,10 @@
   \hbox to\hsize{\hss\vrule width0pt height8.4mm depth2.2mm{\color{black}\kosetup\kosans\bfseries\fontsize{17pt}{17pt}\selectfont #1}\hss}%
   \hbox to\hsize{\hss\vrule width0pt height3mm depth1.7mm{\krhan{\fontsize{9.3pt}{9.3pt}\selectfont #2}\hskip2mm\color{krslate}\normalfont\fontsize{8pt}{8pt}\selectfont #3}\hss}}}}\hss}\hskip1mm\relax}
 \newcommand\krsigns[1]{\par\addvspace{2mm}\hbox attr\kr@fullattr=1 to\hsize{#1\hss}\nobreak\vskip-.4mm\relax}
+% 名片：\krcards{\krnamecard{右上角的头衔}{\krboardline{…}…}…}，一行两张，名字留空
+\newcommand\krnamecard[2]{\hbox to72.5mm{\fboxsep2.6mm\fboxrule.4pt{\color{krslate}\fbox{\begin{minipage}{\dimexpr71mm-5.2mm-.8pt}\normalcolor\parindent0pt\kosetup
+  \hbox to\hsize{{\color{krslatebg}\vrule width30mm height4.2mm depth1mm}\hfil\kosans\bfseries\fontsize{11.5pt}{24pt}\selectfont\K{#1}}\vspace{1.4mm}\fontsize{10pt}{19pt}\selectfont#2\end{minipage}}}\hss}}
+\newcommand\krcards[1]{\par\addvspace{1.6mm}\hbox attr\kr@fullattr=1 to\hsize{#1\hss}\nobreak\vskip.4mm\relax}
 % 菜单、告示、海报：通栏的方框，标题居中。\krboardhead 小标题，\kritem{名称}{价钱}，\krboardline 一行字
 \newbox\kr@board
 \newenvironment{krboard}[1]{\par\addvspace{2.6mm}\begin{lrbox}{\kr@board}\begin{minipage}{\dimexpr\fullw-10mm}\normalcolor\parindent0pt
