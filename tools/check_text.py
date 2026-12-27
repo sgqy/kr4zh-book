@@ -78,6 +78,9 @@ def analyze(text):
         if t.form == "게" and out and re.fullmatch("[어이그저]떻|[이그저]렇", out[-1][0]):  # 어떻게、그렇게 是一个副词
             out[-1] = [out[-1][0] + "게", "M", "MAG", out[-1][3], t.start + t.len]
             continue
+        if t.form == "데" and tag == "NNB" and out and out[-1][2] == "ETM" and out[-1][4] == t.start:
+            out[-1] = [out[-1][0] + "데", "E", "EF", out[-1][3], t.start + t.len]  # 连着写的 없는데、좋은데 是词尾，不是“地方”
+            continue
         out.append([norm(t.form, cls), cls, tag, t.start, t.start + t.len])
     return out
 
@@ -191,6 +194,8 @@ class Lesson:
         for name in ("ex", "exok"):
             for args, i, _ in command(s, name, 2):
                 self.add(s, s.index(args[0], i), args[0], "例句")
+        for args, i, _ in command(s, "krvoice", 2):
+            self.add(s, s.index(args[1], i), args[1], "听力")
         for args, i, _ in command(s, "question", 1):
             for ko, _, _ in command(args[0], "ko", 1):
                 self.add(s, s.index(ko[0], i), ko[0], "题目")
@@ -214,7 +219,7 @@ class Lesson:
 
 # ---------- 漏注的汉字 ----------
 CJK = re.compile("[\u4e00-\u9fff\uf900-\ufaff]")
-BARE = {"씨", "수"}  # 씨 太常见；수 是 -(으)ㄹ 수 있다 的 수，不是数字
+BARE = {"씨", "수", "안녕", "도"}  # 씨 太常见；안녕하세요 是整句学的；수 是 -(으)ㄹ 수 있다 的 수，不是数字；도 多半是助词，也有掷柶的 도
 
 
 def flatten(s, i, end, ruby=False):
@@ -249,8 +254,11 @@ def missing_hanja(s, spell):
         for line in re.finditer(r"[^\n]+", "".join(c[0] for c in chars)):
             for w, cls, tag, x, y in analyze(line[0]):
                 w += "다" if cls == "V" else ""
-                han = spell.get(w)
-                if cls in "VNM" and tag != "IC" and w not in BARE and han:
+                noun = re.fullmatch("(..+?)(하|되|시키|당하)다", w) if cls == "V" else None  # 공부하다 按 공부 查
+                han = spell.get(w) or (noun and spell.get(noun[1]))
+                if w == "만" and line[0][y:y + 1] == "에":
+                    continue  # 사흘 만에 的 만 是固有词，不是 萬
+                if cls in "VNM" and tag != "IC" and not {w, noun and noun[1]} & BARE and han:
                     at = [line.start() + x + k for k, h in enumerate(han) if CJK.match(h) and x + k < y]
                     if at and not any(chars[k][2] for k in at):
                         yield chars[at[0]][1], w, han
@@ -293,7 +301,7 @@ def check(path, pats, lexicon, db, phrases, spell):
     known = {w for w, at in lexicon.items() if at < here}
     new = {w for w, at in lexicon.items() if at == here}
     bad, used, words, rate = [f"  第 {line} 行  {w}：汉字的位置上没有汉字" for line, w in text.wrong], {}, {}, {}
-    if vol == 1 and m[2] == "l":
+    if vol == 1 and m[2] == "l" and "\\begin{krtestkey}" not in text.source:  # 测试和模拟考试不注汉字
         bad += [f"  第 {text.source.count(chr(10), 0, i) + 1} 行  {w}：漏了汉字 {han}" for i, w, han in missing_hanja(text.source, spell)]
     for line, s, kind in text.sentences:
         for phrase, at in phrases:

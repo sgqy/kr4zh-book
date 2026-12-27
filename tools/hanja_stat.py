@@ -138,3 +138,22 @@ for title, table in (("第一个音读以ガ行开头，按普通话声母分", 
     print(f"{title}，共 {sum(len(v) for t in table.values() for v in t.values())} 字")
     for k, t in table.items():
         print(f"  {k} {sum(map(len, t.values()))}：" + "  ".join(f"{a} {len(v)}" + (f"（{v}）" if len(v) < 8 else "") for a, v in t.items()))
+
+rows = [(c if old not in korean or old not in mandarin else old, r) for c, old, r in rows]
+rows = [(c, r) for c, r in rows if r and c in korean and c in mandarin]
+print("\n## 日本《常用漢字表》里普通话以 j、q、x 开头的字，按第一个音读分")
+jqx = collections.defaultdict(lambda: collections.defaultdict(str))
+for c, r in rows:
+    head = plain(mandarin[c])[0]
+    if head in "jqx":
+        line = "カ行、ガ行" if r[0] in "カキクケコガギグゲゴ" else "サ行、ザ行" if r[0] in "サシスセソザジズゼゾ" else "其他"
+        jqx[line][split_syllable(korean[c])[0]] += c
+for k, t in jqx.items():
+    print(f"  {k} {sum(map(len, t.values()))}：" + "  ".join(f"{a} {len(v)}" + (f"（{v}）" if len(v) < 12 else "") for a, v in sorted(t.items(), key=lambda x: -len(x[1]))))
+
+print("\n## 日本《常用漢字表》里普通话 -n、韩语收音 ㅁ 的字")
+m = collections.defaultdict(str)
+for c, r in rows:
+    if mandarin_ending(plain(mandarin[c])) == "-n" and split_syllable(korean[c])[1] == "ㅁ":
+        m[korean[c]] += c
+print(f"共 {sum(map(len, m.values()))} 字：" + "  ".join(f"{k} {v}" for k, v in sorted(m.items())))

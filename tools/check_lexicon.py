@@ -22,9 +22,11 @@ LEVELS = {"초급": 1, "중급": 2, "고급": 3}
 # 词典自己标错的读音。입력 词典标 입녁，活用形却标 입력이 [임녀기]；《标准发音法》第 19 条和《우리말샘》都是 임녁
 FIXED = {"입력": "임녁", "할아버지": "하라버지"}  # 할아버지 没标出连音，《标准国语大辞典》是 하라버지
 # 词典漏标的汉字，按《标准国语大辞典》
-ORIGINS = {"동생": "同生", "남동생": "男同生", "여동생": "女同生", "동전": "銅錢"}
+ORIGINS = {"동생": "同生", "남동생": "男同生", "여동생": "女同生", "동전": "銅錢", "세탁": "洗濯",
+           "자세히": "仔細히", "기간": "期間", "사업": "事業"}  # 词典里 기간 记作 其間、사업 记作 社業，释义和日语对应的是 期間、事業
 # 词典没有标出原词的外来词。빵 是日语「パン」传进来的，源头是葡萄牙语 pão
 LOANS = {"빵"}
+NATIVE = {"얼음"}  # 얼다 变来的固有词，词典误标了汉字
 INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
 FINALS = [""] + list("ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ")
 # 收音和后面的辅音碰在一起，读音里不该再出现的组合
@@ -90,8 +92,14 @@ def main():
             theirs = readings(FIXED.get(e["word"], e["pron"])) or {neutral(e["word"]) if e["kind"] == "外" else e["word"]}
             diff = {}
             origin, kind = (ORIGINS[e["word"]], "汉") if e["word"] in ORIGINS else (e["origin"], e["kind"])
+            if e["word"] in NATIVE:
+                origin, kind = "", "固"
             hanja = re.sub("[ ▽]", "", origin) if kind == "汉" else ""  # ▽ 表示读音不是本音，例如 의논
-            if w["汉字"] not in hanja.split("/"):
+            if kind == "混" and w["汉字"]:         # 汉字和外来词合成的词，例如 스키장，只比汉字
+                ours_h, hanja = ("".join(re.findall("[\u3400-\u9fff]", x)) for x in (w["汉字"], origin))
+            else:
+                ours_h = w["汉字"]
+            if ours_h not in hanja.split("/"):
                 diff["汉字"] = hanja or "（无）"
             if e["pos"] not in POS.get(w["词性"], set()):
                 diff["词性"] = e["pos"]
@@ -113,7 +121,7 @@ def main():
         for k, v in diff.items():
             bad += 1
             print(f"{w['册']}-{w['课']} {w['谚文']} {k}：本书 {w[k] or '（空）'}，词典 {v}")
-        if near and e["ja"] and e["id"] not in {x["id"] for x in near}:
+        if near and e["ja"] and e["origin"] not in {x["origin"] for x in near}:
             bad += 1
             print(f"{w['册']}-{w['课']} {w['谚文']} 释义“{w['日语']}”像是另一个词：" + "、".join(sorted({x["origin"] or "固有词" for x in near})))
         g = db.execute("select level from grade where entry=? order by id limit 1", (e["id"],)).fetchone()

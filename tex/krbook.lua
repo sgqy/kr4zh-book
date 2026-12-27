@@ -175,6 +175,10 @@ function M.bare(s)
   for cmd, n in pairs(MARGIN) do s = s:gsub("\\" .. cmd .. "%s*" .. string.rep("%b{}%s*", n), " ") end
   return s
 end
+function M.saywidth(t) -- 名字占几个字宽：有四个字的名字就放宽
+  for name in (t or ""):gmatch("\\say%s*{([^}]*)}") do if utf8.len(name) >= 4 then return "3.9" end end
+  return "3.2"
+end
 function M.again(name)
   if not M.texts[name] then tex.error("没有存过这篇课文：" .. name) return end
   tex.sprint(M.bare(M.texts[name]))
@@ -1354,12 +1358,12 @@ function M.refs()
   end
 end
 
--- ---------- 附册：测试答案、网上延伸、材料出处、参考文献 ----------
+-- ---------- 附册：听力原文、测试答案、网上延伸、材料出处、参考文献 ----------
 -- 都从写好的课和测试的源文件里取，编附册时不用先编三册
 local back
 function gather()
   if back then return back end
-  back = { keys = {}, origins = {}, links = {} }
+  back = { scripts = {}, keys = {}, origins = {}, links = {} }
   local saved, volumes = M.vol, {}
   for _, v in ipairs(M.tsv("volumes.tsv")) do volumes[tonumber(v["册"])] = v["册名"] end
   for v = 1, #volumes do
@@ -1367,6 +1371,7 @@ function gather()
     local function scan(f, name, lesson)
       local s = ("\n" .. readfile(f)):gsub("\n%s*%%[^\n]*", "")
       for keys in s:gmatch("\\krcite%s*(%b{})") do M.cite(keys:sub(2, -2), true) end
+      for body in s:gmatch("\\begin{krscript}(.-)\\end{krscript}") do back.scripts[#back.scripts + 1] = { name = volumes[v] .. "　" .. name, body = body } end
       for body in s:gmatch("\\begin{krtestkey}(.-)\\end{krtestkey}") do back.keys[#back.keys + 1] = { name = volumes[v] .. "　" .. name, body = body } end
       local at = 1
       while at do
@@ -1410,13 +1415,15 @@ local function lines(s)
   for l in (s .. "\n"):gmatch("(.-)\n") do t[#t + 1] = l end
   tex.print(t)
 end
-function M.keys()
-  for _, k in ipairs(gather().keys) do
-    out("\\subsect{", k.name, "}\\begin{krkeylist}")
+local function collected(list, env)
+  for _, k in ipairs(list) do
+    out("\\subsect{", k.name, "}\\begin{", env, "}")
     lines(k.body)
-    out("\\end{krkeylist}")
+    out("\\end{", env, "}")
   end
 end
+function M.scripts() collected(gather().scripts, "krtracks") end
+function M.keys() collected(gather().keys, "krkeylist") end
 function M.links()
   for _, l in ipairs(gather().links) do
     local r = l.row
@@ -1452,7 +1459,7 @@ end
 local SKIP = { ko = 1, ja = 1, krhan = 1, ipa = 1, ipaof = 1, krpron = 1, kohead = 1, krword = 1, kry = 3, kryomi = 3, pitch = 2, krlist = 1, krsign = 3,
   g = 1, gform = 2, gphrase = 3, side = 1, grammar = 2, ex = 2, exok = 2, exno = 2, question = 1, questionkeep = 1, choices = 4, sect = 1, subsect = 1,
   krgroup = 1, vocab = 2, krcredit = 2, krurl = 1, krcite = 1, writegrid = 2, lesson = 1, krtest = 1, krchapter = 1 }
-local BLOCKS = { "mplibcode", "krtext", "original", "krcode", "krorigin", "krtestkey", "krsmall", "kranswers" }
+local BLOCKS = { "mplibcode", "krtext", "original", "krcode", "krorigin", "krscript", "krtestkey", "krsmall", "kranswers" }
 local STOP, PASS = {}, {}
 for _, c in ipairs(chars("。；！？")) do STOP[c] = true end
 for _, c in ipairs(chars(" 　，、：“”‘’（）")) do PASS[c] = true end

@@ -67,6 +67,7 @@
 \newcommand\krpron[1]{{\color{krsound}\ko{\,[#1]}}}
 \newcommand\krword[1]{\ko{#1}}
 \newcommand\krhan[1]{{\color{krhanja}\ko{#1}}}
+\newdimen\kr@saywd \kr@saywd=33.6pt % 说话人名字占的宽度
 % 韩文正文。hanja: all/first/hard/none，不写就按课号自动定；size/lead 是字号和行距
 \ExplSyntaxOn
 \keys_define:nn{krbook/text}{
@@ -80,20 +81,24 @@
     krbook.texts["\l_kr_save_tl"]="\luaescapestring{\detokenize{#2}}"}
   \kosetup\fontsize{\l_kr_size_tl pt}{\l_kr_lead_tl pt}\selectfont
   \parindent1em\rightskip0pt plus5em\relax\clubpenalty0\relax % 行距大，段首一行可以留在页尾，免得空出两三行
+  \kr@saywd=\directlua{tex.sprint(krbook.saywidth("\luaescapestring{\detokenize{#2}}"))}em\relax
   \directlua{krbook.K("\luaescapestring{\detokenize{#2}}")}\par
   \directlua{krbook.hanja=krbook.saved}\endgroup}{}
+% 诗的分节：两节之间多空一点
+\newcommand\krstanza{\par\addvspace{2.4mm}}
 % 课末重读：把前面用 save=名字 存下的课文再排一遍，只留谚文
 \NewDocumentCommand\kragain{O{}m}{
   \par\begingroup\keys_set:nn{krbook/text}{size=10.5,lead=19,#1}
   \kosetup\fontsize{\l_kr_size_tl pt}{\l_kr_lead_tl pt}\selectfont
   \parindent1em\rightskip0pt plus5em\relax
+  \kr@saywd=\directlua{tex.sprint(krbook.saywidth(krbook.texts["#2"]))}em\relax
   \directlua{krbook.again("#2")}\par\endgroup}
 \ExplSyntaxOff
-% 对话：说话人的名字悬在左边，写在每段开头
+% 对话：说话人的名字悬在左边，写在每段开头。同一篇里有四个字的名字，整篇都多让一点
 \newbox\kr@saybox
-\newcommand\say[1]{\hangindent3.2em\hangafter1\noindent\sbox\kr@saybox{\fontsize{9.3pt}{12pt}\selectfont\kosans\bfseries\color{krslate}#1}%
-  \ifdim\wd\kr@saybox>3.2em\ClassError{krbook}{说话人的名字太长：\detokenize{#1}}{最多四个字，不然会压到对话上。}\fi
-  \hbox to3.2em{\unhbox\kr@saybox\hfil}\ignorespaces}
+\newcommand\say[1]{\hangindent\kr@saywd\hangafter1\noindent\sbox\kr@saybox{\fontsize{9.3pt}{12pt}\selectfont\kosans\bfseries\color{krslate}#1}%
+  \ifdim\wd\kr@saybox>\kr@saywd\ClassError{krbook}{说话人的名字太长：\detokenize{#1}}{最多四个字，不然会压到对话上。}\fi
+  \hbox to\kr@saywd{\unhbox\kr@saybox\hfil}\ignorespaces}
 % 汉字、日语音读、韩语读音，三样不拆行
 \newcommand\kry[3]{\mbox{\krhan{#1} \ja{#2} \ko{#3}}}
 \newcommand\kryomi[3]{\kry{#1}{#2}{#3}\hskip1.1em plus.4em minus.2em\penalty0 }
@@ -292,10 +297,11 @@
 \newenvironment{kranswers}{\begin{wide}\sect{答案}\begin{krsmall}}{\end{krsmall}\end{wide}}
 
 % ---------- 排在附册的内容 ----------
-% krtestkey 测试答案，\krcredit 一篇阅读的出处，krorigin 例句等零散材料的出处，\krcite 引用文献（条目在 data/refs.tsv）
+% krscript 听力原文，krtestkey 测试答案，\krcredit 一篇阅读的出处，krorigin 例句等零散材料的出处，\krcite 引用文献（条目在 data/refs.tsv）
 % 编整册时不排，由附册从源文件里收。单编一课时先存下来，另起一页排在最后
 \ExplSyntaxOn
-\tl_new:N\g_kr_keys_tl \tl_new:N\g_kr_origins_tl
+\tl_new:N\g_kr_scripts_tl \tl_new:N\g_kr_keys_tl \tl_new:N\g_kr_origins_tl
+\NewDocumentEnvironment{krscript}{+b}{\tl_gput_right:Nn\g_kr_scripts_tl{#1\par}}{}
 \NewDocumentEnvironment{krtestkey}{+b}{\tl_gput_right:Nn\g_kr_keys_tl{#1\par}}{}
 \NewDocumentEnvironment{krorigin}{+b}{\tl_gput_right:Ne\g_kr_origins_tl{\exp_not:N\kroriginrow{\kr@uname}{\exp_not:n{#1}}}}{}
 % \krcredit{篇名}{作者和出处}：在阅读下面排一行，附册“材料出处”再列一次，带网址。做法、协议和条件查 data/，不用自己写
@@ -303,15 +309,27 @@
   \par\addvspace{1.2mm}{\noindent\fontsize{8pt}{13pt}\selectfont\color{krslate}\kr@crdo #2。\kr@crlic。\par}
   \tl_gput_right:Ne\g_kr_origins_tl{\exp_not:N\kroriginrow{\kr@uname}{\exp_not:V\kr@crdo\exp_not:n{#2。}\exp_not:V\kr@crlic\exp_not:n{。\krurl}{\exp_not:V\kr@crurl}}}}
 \NewDocumentCommand\krsinglenotes{}{\ifkr@book\else\kr@endpage\krwidepages
+  \tl_if_empty:NF\g_kr_scripts_tl{\sect{听力原文}\begin{krtracks}\tl_use:N\g_kr_scripts_tl\end{krtracks}}
   \tl_if_empty:NF\g_kr_keys_tl{\sect{答案}\begin{krkeylist}\tl_use:N\g_kr_keys_tl\end{krkeylist}}
   \directlua{if~krbook.cited()~then~tex.sprint("\\sect{参考文献}\\krrefs")~end}
   \tl_if_empty:NF\g_kr_origins_tl{\sect{出处}\begin{krsmall}\tl_if_in:NnT\g_kr_origins_tl{Tatoeba}{\krtatoeba}\tl_use:N\g_kr_origins_tl\end{krsmall}}\fi}
 \ExplSyntaxOff
 \newcommand\kroriginrow[2]{\par\addvspace{1.2mm}\noindent\textbf{#1}\quad #2\par}
-% 测试答案排两栏。\krkey{题号}{答案}{说明}，折行时和说明对齐
-\newenvironment{krkeylist}{\par\nobreak\begingroup\columnsep6mm\multicolsep0pt\premulticols0pt\postmulticols0pt\begin{multicols}{2}\raggedcolumns\raggedright\parindent0pt\fontsize{8pt}{13pt}\selectfont}{\end{multicols}\endgroup}
+% 两栏。\maxbalancingoverflow 不许栏高超过页面。multicols 试排放不下时会先报一次超高再改排，
+% 这一次不算，所以让它别报；真的超高由 KRCHECK 查
+\ExplSyntaxOn
+\regex_replace_once:nnN{\c{vfuzz}\c{z@}}{\c{vfuzz}\c{maxdimen}}\balance@columns
+\ExplSyntaxOff
+\newenvironment{kr@twocols}[1]{\par\nobreak\begingroup\columnsep6mm\multicolsep0pt\premulticols0pt\postmulticols0pt\maxbalancingoverflow0pt\begin{multicols}{2}\raggedcolumns\raggedright\parindent0pt#1\selectfont}{\end{multicols}\endgroup}
+% 测试答案。\krkey{题号}{答案}{说明}，折行时和说明对齐
+\newenvironment{krkeylist}{\kr@twocols{\fontsize{8pt}{13pt}}}{\endkr@twocols}
 \newcommand\krkey[3]{\par\hangindent11mm\hangafter1\noindent\hbox to5.4mm{\textbf{#1}\hss}\hbox to5.6mm{#2\hss}#3\par}
 \newcommand\krkeys{\directlua{krbook.keys()}}
+% 听力原文，字大一点，念起来方便。\krtrack{题号}{\krvoice{谁}{说的话}…}
+\newenvironment{krtracks}{\kr@twocols{\fontsize{9.3pt}{15.6pt}}}{\endkr@twocols}
+\newcommand\krtrack[2]{\par\addvspace{2mm}{\fontsize{8pt}{13pt}\selectfont\textbf{第 #1 题}\par\nobreak}#2\par}
+\newcommand\krvoice[2]{\par\hangindent10mm\hangafter1\noindent\hbox to10mm{\fontsize{8pt}{12pt}\selectfont\kosans\bfseries\color{krslate}#1\hss}\ko{#2}\par}
+\newcommand\krscripts{\directlua{krbook.scripts()}}
 \newcommand\krorigins{\begin{krsmall}\directlua{krbook.origins()}\end{krsmall}}
 \newcommand\krmore{\par\addvspace{1.6mm}\directlua{krbook.more()}\par}
 \newcommand\krmorerow[3]{\par{\noindent\fontsize{9.3pt}{15.6pt}\selectfont\textbf{网上延伸}\enspace\krhref{#1}{《#2》}\hskip.5em #3，网址在附册\par}}
