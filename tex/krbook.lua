@@ -52,6 +52,9 @@ function M.tsv(name)
   return rows
 end
 
+-- 满一千加千分位
+local function commas(n) return (tostring(n):gsub("^(%d+)(%d%d%d)$", "%1,%2")) end
+
 local function chars(s)
   local t = {}
   for _, c in utf8.codes(s) do t[#t + 1] = utf8.char(c) end
@@ -1011,7 +1014,7 @@ function M.volumes()
   end
 end
 
--- 数据表里符合条件的行数。cond 写成“列=值,列=值”，“列=”是这一列空着；cond 空着就数全部。满一千加千分位
+-- 数据表里符合条件的行数。cond 写成“列=值,列=值”，“列=”是这一列空着；cond 空着就数全部
 function M.count(name, cond)
   local want, n = {}, 0
   for col, v in cond:gmatch("([^=,]+)=([^=,]*)") do want[col] = v end
@@ -1020,7 +1023,7 @@ function M.count(name, cond)
     for col, v in pairs(want) do ok = ok and r[col] == v end
     if ok then n = n + 1 end
   end
-  tex.sprint((tostring(n):gsub("^(%d+)(%d%d%d)$", "%1,%2")))
+  tex.sprint(commas(n))
 end
 
 -- 附册里的来源表：可收录 3 篇以上，或者只给网址 10 篇以上的来源
@@ -1064,7 +1067,7 @@ function M.progress()
   if left == 0 then return end
   local n, kind = left + #done, M.vol == 1 and " 课" or " 个单元"
   tex.sprint("这一册一共 " .. n .. kind .. "，" .. (#done == 0 and "都还没有写" or "目前只写好了第 " .. table.concat(done, "、") .. (M.vol == 1 and " 课" or " 单元"))
-    .. "。没写的先放一张计划卡片，列出要教什么、读什么。")
+    .. "。没写的先放一张计划卡片，列出要教什么、读什么。篇名后面的数字是词节数，两个空格之间算一个词节。")
 end
 
 -- 计划卡片
@@ -1086,7 +1089,7 @@ end
 local function titles(list)
   local t, from, mark = {}, nil, ""
   for _, r in ipairs(list) do
-    local own, part, words = r["做法"] == "自编", r["选段"], r["词节"]
+    local own, part, words = r["做法"] == "自编", r["选段"], commas(r["词节"])
     local who = own and "自编：" or r["来源"]
     local s = own and r["篇名"] or "《" .. r["篇名"] .. "》" .. part .. (part ~= "" and words ~= "" and " " or "") .. words
     if who ~= from then s = who .. s end
@@ -1220,7 +1223,7 @@ function M.links()
   for _, r in ipairs(rows("readings.tsv")) do
     if r["栏"] == "网址" then
       n = n + 1
-      out("\\krlinkrow{", M.unitname(r["课"]), "}{", M.mix(r["篇名"]), "}{", r["词节"] ~= "" and "\\hskip.4em " .. r["词节"] .. " 词节" or "", "}{", M.mix(r["来源"]), "}{", quote_url(r["网址"]), "}")
+      out("\\krlinkrow{", M.unitname(r["课"]), "}{", M.mix(r["篇名"]), "}{", r["词节"] ~= "" and "\\hskip.4em " .. commas(r["词节"]) .. " 词节" or "", "}{", M.mix(r["来源"]), "}{", quote_url(r["网址"]), "}")
     end
   end
   if n == 0 then out("\\krnone{这一册没有安排网上延伸。}") end
