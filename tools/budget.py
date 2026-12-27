@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""估三册写完以后的页数、书脊厚度和生词密度。改下面的参数就能重算。
+"""估三册和附册写完以后的页数、书脊厚度，还有生词密度。改下面的参数就能重算。
 
     python tools/budget.py
 
 每页放多少，是从写好的课里量出来的：
-第一册第 2 课 7 页、第 3 课 10 页、第 12 课 8 页（课文 137 词节，阅读 58 词节）；
-第二册第 1 单元 28 页（精读 412 词节，泛读 15 篇 1,435 词节，词表 214 个词，语法 9 条）。
+第一册第 2 课 6 页、第 3 课 9 页、第 12 课 8 页（课文 137 词节，阅读 58 词节）；
+第二册第 1 单元 29 页（精读 412 词节，泛读 15 篇 1,435 词节，词表 214 个词，语法 9 条）。
 """
 import csv
 import os
@@ -19,8 +19,10 @@ GUESS = 0.7                                           # 汉字词里能猜出来
 READING = {1: 15000, 2: 42000, 3: 58800}              # 词节
 INTENSIVE = {2: 600, 3: 900}                          # 每单元精读的词节，其余是泛读
 FRONT = 8                                             # 扉页、前言、凡例、目录
-INDEX_WORDS, INDEX_HANJA, INDEX_GRAMMAR = 130, 85, 85  # 每页放得下的条数
-CHARS = {1: 550, 2: 1000, 3: 1300}                    # 汉字索引的字数，粗估
+BACK = 8                                              # 书末：测试答案、网上延伸、参考文献、材料出处
+HANJA_LINES = 4309                                    # 汉字索引写完以后的行数：词表里有 1,975 个字，照词典数据和栏宽算出
+INDEX_WORDS, INDEX_HANJA, INDEX_GRAMMAR = 127, 138, 80  # 索引每页放得下多少：词、汉字索引的行、语法
+NOTES = 7                                             # 附册里的编写说明
 
 
 def table(name):
@@ -44,15 +46,10 @@ def pieces(vol):
     return n * READING[vol] / words
 
 
-def back(vol):
-    """书末：测试答案、三种索引、网上延伸、参考文献、材料出处"""
-    return 8 + WORDS[vol] / INDEX_WORDS + CHARS[vol] / INDEX_HANJA + grammar(vol) / INDEX_GRAMMAR
-
-
 def volume1():
-    lessons = 5 * 8.5 + 25 * 8                                       # 发音课、语法课，后者已含一篇阅读
+    lessons = 5 * 7.5 + 25 * 8                                       # 发音课、语法课，后者已含一篇阅读
     more = (READING[1] - 25 * 195) / 215 + (pieces(1) - 25) * 0.48   # 其余的阅读：每页 215 词节，每篇的标题、出处和题目占半页
-    return FRONT + lessons + more + 4 * 3 + back(1)                  # 4 次阶段测试，每次 3 页
+    return FRONT + lessons + more + 4 * 3 + BACK                     # 4 次阶段测试，每次 3 页
 
 
 def volume23(vol):
@@ -64,15 +61,20 @@ def volume23(vol):
             + 0.8 + 1.5 + 0.9)                                       # 写作、例题、答案
     if vol == 2:
         unit += n / 237                                              # 课末重读。第三册不注汉字，不用重读
-    return FRONT + 14 * unit + 2 * 10 + back(vol)                    # 2 次测试，每次 10 页
+    return FRONT + 14 * unit + 2 * 10 + BACK                         # 2 次测试，每次 10 页
 
 
-PAGES = {1: volume1(), 2: volume23(2), 3: volume23(3)}
+def appendix():
+    """三册合用的索引，加上编写说明"""
+    return 4 + sum(WORDS.values()) / INDEX_WORDS + HANJA_LINES / INDEX_HANJA + len(table("grammar.tsv")) / INDEX_GRAMMAR + NOTES
+
+
+PAGES = {"第一册": volume1(), "第二册": volume23(2), "第三册": volume23(3), "附册": appendix()}
 
 for v, n in PAGES.items():
     # 换开本时边距不变，按版心面积折算
     area = n * 145 * 212
-    print(f"第 {v} 册：{n:.0f} 页，书脊 {n * SPINE:.0f} mm；改 A5 约 {area / (118 * 172):.0f} 页，改 A4 约 {area / (173 * 252):.0f} 页"
+    print(f"{v}：{n:.0f} 页，书脊 {n * SPINE:.0f} mm；改 A5 约 {area / (118 * 172):.0f} 页，改 A4 约 {area / (173 * 252):.0f} 页"
           + (f"。超过 500 页，分上下两本，每本约 {n / 2:.0f} 页，书脊 {n / 2 * SPINE:.0f} mm" if n > 500 else ""))
 print(f"合计：{sum(PAGES.values()):.0f} 页")
 for v in WORDS:

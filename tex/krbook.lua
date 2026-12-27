@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: MIT
--- 《韩语DLC》版式的 Lua 部分：韩文标记、注音、颜色、边栏排布、出页检查、大纲数据、索引
+-- 《韩语DLC》版式的 Lua 部分：韩文标记、注音、颜色、边栏排布、出页检查、大纲数据、索引、查重复
 local M = {
   out = "screen",      -- screen 屏幕版 / print 印刷版（CMYK）
   level = 3,           -- 颜色用量：3 最多，0 只剩标题
@@ -24,7 +24,6 @@ local RUNNING = -1073741824
 local MM = tex.sp("1mm")
 local BP = tex.sp("1bp")
 local UID = luatexbase.new_whatsit("krbook")
-local XID = luatexbase.new_whatsit("krbook.index")
 
 -- ---------- 小工具 ----------
 local function readfile(name)
@@ -162,7 +161,11 @@ function M.markup(s)
   return (s:gsub("<(.-)>", "\\krgram{%1}"))
 end
 
-function M.K(s) tex.sprint(M.markup(s)) end
+local reading = {} -- 最近一段韩文在哪个文件的哪一行
+function M.K(s)
+  reading = { file = status.filename, line = status.linenumber }
+  tex.sprint(M.markup(s))
+end
 
 -- 课末重读：去掉汉字、标记和边栏，只留谚文
 M.texts = {}
@@ -175,16 +178,6 @@ end
 function M.again(name)
   if not M.texts[name] then tex.error("没有存过这篇课文：" .. name) return end
   tex.sprint(M.bare(M.texts[name]))
-end
-
--- 数词节：按空白切开纯谚文，只数含谚文、汉字、数字或字母的片段
-function M.words(s)
-  local n = 0
-  s = M.bare(s):gsub("\\say%s*%b{}", " "):gsub("\\par", " "):gsub("\\%a+%s*%b{}", " "):gsub("\\%a+", " ")
-  for w in s:gmatch("%S+") do
-    if w:find("[%w\234-\237]") then n = n + 1 end
-  end
-  return n
 end
 
 -- 同一课里，每个读音提示只进一次边栏
@@ -253,7 +246,7 @@ end
 
 -- 词表的一格
 local cells = {
-  ["谚文"] = function(r) return "\\krx{w}{" .. r["谚文"] .. "}\\krword{" .. r["谚文"] .. "}" end,
+  ["谚文"] = function(r) return "\\krword{" .. r["谚文"] .. "}" end,
   ["汉字"] = function(r) return r["汉字"] == "" and "" or ("\\krhan{" .. r["汉字"] .. "}") end,
   ["发音"] = function(r) return "\\ipa{" .. M.ipa(r["发音"]:match("^[^/]+") or r["谚文"]) .. "}" end, -- 有两种读音时用第一种
   ["日语"] = function(r)
@@ -291,7 +284,7 @@ function M.grid(letters, title)
   local room = (goal >= 1073741823 and tex.dimen["textheight"] or goal - tex.pagetotal) / MM
   local rows = math.min(math.ceil(#t / 2), math.floor((room - 14) / cell))
   if rows < 2 then return end
-  tex.sprint("\\sect[sound]{" .. title .. "}")
+  tex.sprint("\\begin{wide}\\sect[sound]{" .. title .. "}\\end{wide}")
   for i = 1, rows do
     local line = {}
     for k = 0, 1 do
@@ -438,23 +431,6 @@ local function place_notes(notes, blocks, top, bottom)
   return ok
 end
 
--- ---------- 索引的页码 ----------
--- \krx 在正文里放一个看不见的记号，出页时记下它落在哪一页
-M.xmarks, M.xpages = {}, { w = {}, g = {}, u = {}, t = {} }
-function M.xmark(kind, key)
-  if M.dry then return end
-  M.xmarks[#M.xmarks + 1] = { kind = kind, key = key }
-  local w = node.new(WHATSIT, USERDEF)
-  w.user_id, w.type, w.value = XID, 100, #M.xmarks
-  node.write(w)
-end
-function M.seen(id)
-  local x = M.xmarks[id]
-  local t = M.xpages[x.kind][x.key] or {}
-  if t[#t] ~= tex.count[0] then t[#t + 1] = tex.count[0] end
-  M.xpages[x.kind][x.key] = t
-end
-
 -- ---------- 出页检查 ----------
 M.report = {}
 local page = ""
@@ -537,8 +513,6 @@ local function walk(b, x, y, st)
         if h + d > 0 then st.ink(cx, cx + n.width, y - h, y + d, n) end
       elseif n.id == WHATSIT and n.subtype == USERDEF and n.user_id == UID then
         st.notes[#st.notes + 1] = { id = n.value, y = y, box = M.notes[n.value].box }
-      elseif n.id == WHATSIT and n.subtype == USERDEF and n.user_id == XID then
-        M.seen(n.value)
       end
       cx = cx + advance(n, b)
     end
@@ -569,8 +543,6 @@ local function walk(b, x, y, st)
         cy = cy + n.kern
       elseif n.id == WHATSIT and n.subtype == USERDEF and n.user_id == UID then
         st.notes[#st.notes + 1] = { id = n.value, y = cy + 8 * BP, box = M.notes[n.value].box }
-      elseif n.id == WHATSIT and n.subtype == USERDEF and n.user_id == XID then
-        M.seen(n.value)
       end
     end
   end
@@ -578,6 +550,7 @@ end
 
 local function shipout(root)
   page = (M.infront and "前 " or "") .. tex.count[0]
+  M.shipped(page)
   local even = tex.count[0] % 2 == 0
   local left = even and tex.dimen["evensidemargin"] or tex.dimen["oddsidemargin"]
   local top = tex.dimen["topmargin"] + tex.dimen["headheight"] + tex.dimen["headsep"]
@@ -679,6 +652,17 @@ local function is_group(n)
   end
 end
 
+-- 表格前面紧挨着标题时，返回标题连同空当的高度
+local function after_heading()
+  local h
+  for n in node.traverse(tex.lists.page_head) do
+    if n.id == HLIST then h = n.list and is_group(n) and n.height + n.depth or nil
+    elseif n.id == VLIST or n.id == RULE then h = nil
+    elseif n.id == GLUE and h then h = h + n.width end
+  end
+  return h
+end
+
 -- 按本页剩余高度分段，换页以后重复表头
 function M.splittable(boxnum, full)
   local v = find_table(tex.box[boxnum])
@@ -696,8 +680,7 @@ function M.splittable(boxnum, full)
         cur[#cur + 1] = { box = c, row = true, group = is_group(c) }
       end
       node.set_attribute(c, M.fullattr, full)
-      -- 表头：上横线、表头行、下横线
-      if head ~= nil and #head == 0 and #cur == 3 then head, cur = cur, {} end
+      if #head == 0 then head, cur = cur, {} end -- 第一行是表头
     end
   end
   body = cur
@@ -731,7 +714,11 @@ function M.splittable(boxnum, full)
   -- 本页放不下表头和两行内容，就从下一页开始，免得表头孤零零留在页尾
   local two = chunk(1)
   if two < #body then two = chunk(two + 1) end
-  if room < hh + height(body, 1, two) then newpage() end
+  if room < hh + height(body, 1, two) then
+    local h = after_heading()
+    -- 标题后面不能断页，TeX 会自己把标题带到下一页
+    if h then room = tex.dimen["textheight"] - h else newpage() end
+  end
   for _, r in ipairs(head) do put(node.copy_list(r.box)) end
   room = room - hh
   local i = 1
@@ -987,9 +974,17 @@ function M.open_part(n)
   set("kr@pcount", tostring(#between("units.tsv", "课", p) + #between("tests.tsv", "接在", p)))
 end
 
-local function unitfile(n) return string.format("vol%d/%s%02d.tex", M.vol, M.vol == 1 and "l" or "u", n) end
-local function testfile(n) return string.format("vol%d/t%s.tex", M.vol, n) end
-local function written(f) return kpse.find_file(f, "tex") ~= nil end
+-- 课文文件，不写册号就是正在编的这一册
+local function unitfile(n, vol)
+  vol = tonumber(vol or M.vol)
+  return string.format("vol%d/%s%02d.tex", vol, vol == 1 and "l" or "u", n)
+end
+local function testfile(n, vol) return string.format("vol%d/t%s.tex", vol or M.vol, n) end
+local exists = {}
+local function written(f)
+  if exists[f] == nil then exists[f] = kpse.find_file(f, "tex") ~= nil end
+  return exists[f]
+end
 
 function M.units_all()
   for _, p in ipairs(rows("parts.tsv")) do
@@ -1004,6 +999,13 @@ function M.units_all()
         end
       end
     end
+  end
+end
+
+-- 单编一课时，如果它是某一部分的第一课，也排出分部标题，版面就和整册里一样
+function M.lone(n)
+  for _, p in ipairs(rows("parts.tsv")) do
+    if between("units.tsv", "课", p)[1]["课"] == n then out("\\krpart{", p["部"], "}") end
   end
 end
 
@@ -1067,7 +1069,7 @@ function M.progress()
   if left == 0 then return end
   local n, kind = left + #done, M.vol == 1 and " 课" or " 个单元"
   tex.sprint("这一册一共 " .. n .. kind .. "，" .. (#done == 0 and "都还没有写" or "目前只写好了第 " .. table.concat(done, "、") .. (M.vol == 1 and " 课" or " 单元"))
-    .. "。没写的先放一张计划卡片，列出要教什么、读什么。篇名后面的数字是词节数，两个空格之间算一个词节。")
+    .. "。没写的先放一张计划卡片，列出要教什么、读什么。")
 end
 
 -- 计划卡片
@@ -1089,9 +1091,9 @@ end
 local function titles(list)
   local t, from, mark = {}, nil, ""
   for _, r in ipairs(list) do
-    local own, part, words = r["做法"] == "自编", r["选段"], commas(r["词节"])
+    local own = r["做法"] == "自编"
     local who = own and "自编：" or r["来源"]
-    local s = own and r["篇名"] or "《" .. r["篇名"] .. "》" .. part .. (part ~= "" and words ~= "" and " " or "") .. words
+    local s = own and r["篇名"] or "《" .. r["篇名"] .. "》" .. r["选段"]
     if who ~= from then s = who .. s end
     if r["里程碑"] ~= mark and r["里程碑"] ~= "" then s = "**里程碑 " .. r["里程碑"] .. "**　" .. s end
     t[#t + 1] = (#t == 0 and "" or who == from and "、" or "；") .. s
@@ -1151,7 +1153,8 @@ function M.toctest(n, pg)
   tocrow("\\kr@tocrow{测}{\\krgoto{krt", n, "}{\\textbf{", M.mix(t["标题"]), "}}}{", M.mix(t["范围"]), "}{", pg, "}{", written(testfile(n)) and "black" or GRAY, "}")
 end
 
--- ---------- 书末索引 ----------
+-- ---------- 附册的索引 ----------
+-- 三册合在一起，条目后面写“册-课”。三册分开印，页码每次修订都会变，课号不变
 -- 韩语词典的字母顺序和 Unicode 顺序一致；单独的 ㄴ、ㄹ、ㅂ 排在同一声母的最前面
 local FIRST = { [0x3131] = 0, [0x3134] = 2, [0x3137] = 3, [0x3139] = 5, [0x3141] = 6, [0x3142] = 7, [0x3145] = 9, [0x3147] = 11, [0x3148] = 12, [0x314A] = 14, [0x314B] = 15, [0x314C] = 16, [0x314D] = 17, [0x314E] = 18, [0x3161] = 11 }
 local HEADS = chars("ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ")
@@ -1164,69 +1167,76 @@ local function sortkey(s)
   return table.concat(t)
 end
 local function headof(key) return HEADS[(math.tointeger(math.ceil(tonumber(key:sub(1, 6)) / 2)) - 0xAC00) // 588 + 1] end
-local function listing(items, headed)
+local function place(r)
+  local at = r["册"] .. "-" .. r["课"]
+  return written(unitfile(r["课"], r["册"])) and at or "{\\color{" .. GRAY .. "}" .. at .. "}"
+end
+-- 一条：排序用的键、印在页眉上的词、内容、册-课
+local function listing(items)
   table.sort(items, function(a, b) return a.key < b.key or (a.key == b.key and a.text < b.text) end)
   local last
   for _, it in ipairs(items) do
-    local h = headed and headof(it.key)
+    local h = headof(it.key)
     if h ~= last then out("\\kridxhead{", h, "}") last = h end
-    out("\\kridx{", it.text, "}{", it.page or "", "}")
+    out("\\kridx{", it.word, "}{", it.text, "}{", it.at or "", "}")
   end
-  if #items == 0 then out("\\krnone{写好课文以后自动生成。}") end
 end
-M.index_columns = { w = 3, g = 2, h = 2 }
+M.index_columns = { w = 3, g = 2, h = 3 }
 M.index = {}
+function M.index.g()
+  local t = {}
+  for _, g in ipairs(M.tsv("grammar.tsv")) do
+    local ko = form(g["形式"])
+    t[#t + 1] = { key = sortkey((g["形式"]:gsub("%(으%)", ""):gsub("（.-）", ""))), word = esc(g["形式"]), text = "{\\color{krgram}\\ko{" .. ko .. "}}\\hskip.6em\\ja{" .. esc(g["日语"]) .. "}", at = place(g) }
+  end
+  listing(t)
+end
+-- 看汉字就懂的词，还有释义和汉字写法相同的词，不再写释义
 function M.index.w()
   local t = {}
   for _, r in ipairs(M.lex()) do
-    local pg = M.xpages.w[r["谚文"]]
-    if pg then
-      local h = r["汉字"] ~= "" and "\\hskip.35em\\krhan{" .. r["汉字"] .. "}" or ""
-      t[#t + 1] = { key = sortkey(r["谚文"]), text = "\\ko{" .. r["谚文"] .. "}" .. h, page = table.concat(pg, "、") }
-    end
+    local text = "\\ko{" .. r["谚文"] .. "}" .. (r["汉字"] ~= "" and "\\hskip.35em\\krhan{" .. r["汉字"] .. "}" or "") .. ((r["分组"] == "A" or r["中文"] == r["汉字"]) and "" or "\\hskip.5em " .. r["中文"])
+    t[#t + 1] = { key = sortkey(r["谚文"]), word = r["谚文"], text = text, at = place(r) }
   end
-  listing(t, true)
-end
-function M.index.g()
-  local t = {}
-  for _, g in ipairs(rows("grammar.tsv")) do
-    local pg = M.xpages.g[g["形式"]] or M.xpages.u[g["课"]] or {}
-    t[#t + 1] = { key = sortkey((g["形式"]:gsub("%(으%)", ""):gsub("（.-）", ""))), text = "{\\color{krgram}\\ko{" .. form(g["形式"]) .. "}}\\hskip.6em\\ja{" .. esc(g["日语"]) .. "}", page = table.concat(pg, "、") }
-  end
-  listing(t, true)
+  listing(t)
 end
 function M.index.h()
   local by, t = {}, {}
   for _, r in ipairs(M.lex()) do
-    if M.xpages.w[r["谚文"]] and r["汉字"] ~= "" then
-      local h, k = chars(r["汉字"]), chars(r["谚文"])
-      for i, c in ipairs(h) do
-        if k[i] and han(utf8.codepoint(c)) then
-          local id = k[i] .. c
-          by[id] = by[id] or { ko = k[i], han = c, words = {} }
-          table.insert(by[id].words, r["谚文"])
-        end
+    local h, k = chars(r["汉字"]), chars(r["谚文"])
+    for i, c in ipairs(h) do
+      if k[i] and han(utf8.codepoint(c)) then
+        local id = k[i] .. c
+        by[id] = by[id] or { ko = k[i], han = c, words = {} }
+        local w = by[id].words
+        if w[#w] ~= r["谚文"] then w[#w + 1] = r["谚文"] end -- 日曜日这样的词只列一次
       end
     end
   end
   for _, v in pairs(by) do
     table.sort(v.words)
-    t[#t + 1] = { key = sortkey(v.ko), text = "\\krhan{" .. v.han .. "}\\hskip.35em\\textbf{\\ko{" .. v.ko .. "}}\\hskip.8em\\ko{" .. table.concat(v.words, "·\\allowbreak ") .. "}" }
+    t[#t + 1] = { key = sortkey(v.ko), word = v.ko .. " " .. v.han, text = "\\krhan{" .. v.han .. "}\\hskip.35em\\textbf{\\ko{" .. v.ko .. "}}\\hskip.8em\\ko{" .. table.concat(v.words, "\\hskip.7em plus.2em\\penalty0 ") .. "}" }
   end
-  listing(t, true)
+  listing(t)
+end
+-- 索引里有没有还没写的课
+function M.pending()
+  for _, u in ipairs(M.tsv("units.tsv")) do
+    if not written(unitfile(u["课"], u["册"])) then return true end
+  end
 end
 
 -- ---------- 网上延伸和材料出处 ----------
 local function quote_url(u) return (u:gsub("[%%#&_]", "\\%0")) end
+function M.haslinks()
+  for _, r in ipairs(rows("readings.tsv")) do if r["栏"] == "网址" then return true end end
+end
 function M.links()
-  local n = 0
   for _, r in ipairs(rows("readings.tsv")) do
     if r["栏"] == "网址" then
-      n = n + 1
       out("\\krlinkrow{", M.unitname(r["课"]), "}{", M.mix(r["篇名"]), "}{", r["词节"] ~= "" and "\\hskip.4em " .. commas(r["词节"]) .. " 词节" or "", "}{", M.mix(r["来源"]), "}{", quote_url(r["网址"]), "}")
     end
   end
-  if n == 0 then out("\\krnone{这一册没有安排网上延伸。}") end
 end
 
 local DO = { ["原文"] = "", ["节选"] = "节选自", ["改写"] = "改写自" }
@@ -1342,7 +1352,6 @@ function M.refs()
     local e = esc(r["条目"]):gsub("%*(.-)%*", "\\textit{%1}")
     out("\\par\\hangindent1em\\hangafter1\\noindent ", e, r["网址"] ~= "" and " \\krurl{" .. r["网址"]:gsub("[%%#&_]", "\\%0") .. "}" or "", "\\par")
   end
-  if #t == 0 then out("\\krnone{还没有引用文献。}") end
 end
 
 -- ---------- 整册的 PDF 信息 ----------
@@ -1352,6 +1361,130 @@ function M.pagelabels()
 end
 function M.title()
   return "韩语DLC " .. (volume and volume["册名"] or "") .. (current and not M.frontpages and " " .. M.unitname(current["课"]) or "")
+end
+
+-- ---------- 查重复 ----------
+-- 前言和凡例讲过的事，课文里不再讲；一课里的说明，别的课不照抄。
+-- 只比中文，韩文、日文、题目、答案、标题、表内小标题和书名都不算
+local SKIP = { ko = 1, ja = 1, krhan = 1, ipa = 1, ipaof = 1, krpron = 1, kohead = 1, krword = 1, kry = 3, kryomi = 3, pitch = 2, krlist = 1, krsign = 3,
+  g = 1, gform = 2, gphrase = 3, side = 1, grammar = 2, ex = 2, exok = 2, exno = 2, question = 1, questionkeep = 1, choices = 4, sect = 1, subsect = 1,
+  krgroup = 1, vocab = 2, krcredit = 2, krurl = 1, krcite = 1, writegrid = 2, lesson = 1, krtest = 1, krchapter = 1 }
+local BLOCKS = { "mplibcode", "krtext", "original", "krcode", "krorigin", "krtestkey", "krsmall", "kranswers" }
+local STOP, PASS = {}, {}
+for _, c in ipairs(chars("。；！？")) do STOP[c] = true end
+for _, c in ipairs(chars(" 　，、：“”‘’（）")) do PASS[c] = true end
+local function blank(s) return "|" .. s:gsub("[^\n]", "") end
+-- 把源码拆成句子。han 是这一句里的汉字，隔着别的东西的地方记“|”
+local function sentences(src, file)
+  src = ("\n" .. src):gsub("([^\\])%%[^\n]*", "%1")
+  for _, e in ipairs(BLOCKS) do src = src:gsub("\\begin{" .. e .. "}.-\\end{" .. e .. "}", blank) end
+  src = src:gsub("(\\%a+)%b[]", "%1"):gsub("(\\%a+)%b[]", "%1")
+  for cmd, n in pairs(SKIP) do src = src:gsub("\\" .. cmd .. string.rep("%s*%b{}", n), blank) end
+  src = src:gsub("《.-》", "|"):gsub("\\\\", "。"):gsub("&", "。"):gsub("\\%a+%*?", ""):gsub("[{}]", "")
+  local t, cur, line, newline = {}, nil, 0, false
+  local function flush()
+    if cur and #cur.han > 0 then t[#t + 1] = cur end
+    cur = nil
+  end
+  for _, u in utf8.codes(src) do
+    local c = utf8.char(u)
+    if u == 10 then
+      line = line + 1
+      if newline then flush() end
+      newline = true
+    elseif STOP[c] then flush()
+    elseif u ~= 32 then
+      newline = false
+      cur = cur or { file = file, line = line, raw = {}, han = {} }
+      cur.raw[#cur.raw + 1] = c
+      if han(u) then cur.han[#cur.han + 1] = c
+      elseif not PASS[c] and cur.han[#cur.han] ~= "|" then cur.han[#cur.han + 1] = "|" end
+    end
+  end
+  flush()
+  return t
+end
+-- 依次取出一句里连着的 n 个汉字，f 返回真就停
+local function grams(s, n, f)
+  local run = 0
+  for i, c in ipairs(s.han) do
+    run = c == "|" and 0 or run + 1
+    if run >= n and f(table.concat(s.han, "", i - n + 1, i)) then return end
+  end
+end
+-- 正在编的课：源文件，和它开始时已经出了几页
+local sources, shipped = {}, {}
+local function short(f) return f:match("[^/]+/[^/]+$") or f end
+function M.shipped(p)
+  local f, line = status.filename, status.linenumber
+  shipped[#shipped + 1] = { file = short(f), line = reading.file == f and math.max(line, reading.line) or line, page = p }
+end
+function M.watch() sources[#sources + 1] = { file = short(status.filename), from = #shipped + 1 } end
+-- 源文件的某一行大约排在哪一页
+local function page_of(src, line)
+  for i = src.from, #shipped do
+    if shipped[i].file ~= src.file or shipped[i].line >= line then return shipped[i].page end
+  end
+  return page
+end
+M.compare = {} -- 除了各课，还要和哪些文件比，自测用
+function M.repeats()
+  local said = {} -- 前言和凡例里连着的 8 个字
+  local function learn(f, name)
+    for _, s in ipairs(sentences(readfile(f), f)) do grams(s, 8, function(g) said[g] = said[g] or name end) end
+  end
+  local topics = M.tsv("said.tsv")
+  local function report(s, src, why)
+    page = src and page_of(src, s.line) or "？"
+    log("重复", string.format("%s 第 %d 行：%s（%s）", s.file, s.line, table.concat(s.raw, "", 1, math.min(#s.raw, 40)), why))
+    s.hit = true
+  end
+  local function against_front(s, src)
+    local text = table.concat(s.han)
+    for _, r in ipairs(src and topics or {}) do
+      for w in (r["说法"] .. "、"):gmatch("(.-)、") do
+        if not s.hit and text:find(w, 1, true) then report(s, src, r["讲过的地方"] .. "讲过") end
+      end
+    end
+    if not s.hit then
+      grams(s, 8, function(g)
+        if said[g] then report(s, src, said[g] .. "里有“" .. g .. "”") end
+        return s.hit
+      end)
+    end
+  end
+  learn("front/guide.tex", "凡例")
+  if M.frontpages then for _, s in ipairs(sentences(readfile("front/preface.tex"), "front/preface.tex")) do against_front(s) end end
+  learn("front/preface.tex", "前言")
+  if M.frontpages then
+    for _, r in ipairs(rows("parts.tsv")) do for _, s in ipairs(sentences(r["说明"], "data/parts.tsv")) do against_front(s) end end
+    for _, r in ipairs(rows("units.tsv")) do for _, s in ipairs(sentences(r["内容"], "data/units.tsv")) do against_front(s) end end
+  end
+  local mine, order = {}, {} -- 正在编的课里连着的 10 个字，去别的课里找
+  for i, src in ipairs(sources) do
+    order[src.file] = i
+    for _, s in ipairs(sentences(readfile(src.file), src.file)) do
+      s.src = src
+      against_front(s, src)
+      if not s.hit then grams(s, 10, function(g) mine[g] = mine[g] or {} table.insert(mine[g], s) end) end
+    end
+  end
+  if next(mine) then
+    local files = {}
+    for _, u in ipairs(M.tsv("units.tsv")) do files[#files + 1] = unitfile(u["课"], u["册"]) end
+    for _, t in ipairs(M.tsv("tests.tsv")) do files[#files + 1] = testfile(t["编号"], t["册"]) end
+    for _, f in ipairs(M.compare) do files[#files + 1] = f end
+    for _, f in ipairs(files) do
+      for _, o in ipairs(written(f) and sentences(readfile(f), f) or {}) do
+        grams(o, 10, function(g)
+          for _, s in ipairs(mine[g] or {}) do
+            -- 两课都在这一册里，只报后面的一课
+            if not s.hit and s.file ~= f and (order[f] or 0) < order[s.file] then report(s, s.src, string.format("和 %s 第 %d 行一样", f, o.line)) end
+          end
+        end)
+      end
+    end
+  end
 end
 
 -- ---------- 结束时写检查报告 ----------
@@ -1368,13 +1501,14 @@ function M.finish()
       if r["做法"] ~= "自编" and r["栏"] ~= "网址" and not credited[u.n .. r["篇名"]] then log("协议", M.unitname(u.n) .. "没有写这一篇的出处：" .. r["篇名"]) end
     end
   end
+  M.repeats()
   local n = {}
   for _, r in ipairs(M.report) do
     n[r.kind] = (n[r.kind] or 0) + 1
     texio.write_nl("term and log", string.format("KRCHECK\t%s\t第 %s 页\t%s", r.kind, tostring(r.page), r.msg))
   end
   local s = {}
-  for _, k in ipairs({ "折行", "留白", "超宽", "超高", "孤题", "边栏", "颜色", "协议" }) do s[#s + 1] = k .. " " .. (n[k] or 0) end
+  for _, k in ipairs({ "折行", "留白", "超宽", "超高", "孤题", "边栏", "颜色", "协议", "重复" }) do s[#s + 1] = k .. " " .. (n[k] or 0) end
   texio.write_nl("term and log", "KRSUMMARY\t" .. table.concat(s, "\t") .. "\n")
 end
 

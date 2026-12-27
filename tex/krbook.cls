@@ -38,8 +38,9 @@
 \newfontfamily\kofont{Noto Serif CJK KR}[Script=Hangul,Language=Korean,WordSpace={1.25,1.6,.6},BoldFont={Noto Sans CJK KR Medium},BoldFeatures={Script=Hangul,Language=Korean}]
 \newfontfamily\kosans{Noto Sans CJK KR}[Script=Hangul,Language=Korean,WordSpace={1.25,1.6,.6},BoldFont={Noto Sans CJK KR Bold},BoldFeatures={Script=Hangul,Language=Korean}]
 \ltjsetparameter{jacharrange={-2,-7},xkanjiskip={.2\zw plus 1pt minus .5pt}}
-% “1～5”不在波浪线两边换行
+% “1～5”不在波浪线两边换行，日语的“〜から”不在波浪线后面换行
 \ltjsetparameter{prebreakpenalty={`～,10000},postbreakpenalty={`～,10000}}
+\ltjsetparameter{postbreakpenalty={`〜,10000}}
 % 韩文按西文断行；进入页眉、边栏前要用 \zhsetup 复位，否则会继承韩文设置而缺字
 \newcommand\zhsetup{\normalfont\ltjsetparameter{jacharrange={-2,+3,+6,-7,+9}}}
 \newcommand\kosetup{\kofont\ltjsetparameter{jacharrange={-3,-6,-7,-9}}}
@@ -52,7 +53,6 @@
 % ---------- 韩文标记 ----------
 % \K{저<는> {대학교|大學校}<에서> [같이=가치] 가<<아서>>}
 \protected\def\K#1{{\kosetup\directlua{krbook.K("\luaescapestring{\detokenize{#1}}")}}}
-\newdimen\kr@raise\kr@raise=1.0em
 \font\krrubylarge="name:NotoSansCJKkr-Regular:mode=node;script=hang;language=kor;" at 6.7pt
 \font\krrubysmall="name:NotoSansCJKkr-Regular:mode=node;script=hang;language=kor;" at 6pt
 \newcommand\krcell[2]{\leavevmode\begingroup
@@ -91,16 +91,11 @@
 \ExplSyntaxOff
 % 对话：说话人的名字悬在左边，写在每段开头
 \newcommand\say[1]{\hangindent3.2em\hangafter1\noindent\makebox[3.2em][l]{\fontsize{9.3pt}{12pt}\selectfont\kosans\bfseries\color{krslate}#1}\ignorespaces}
-% 存下的课文有多少个词节
-\newcommand\krcount[1]{\directlua{tex.sprint(krbook.words(krbook.texts["#1"]))}}
 % 汉字、日语音读、韩语读音，三样不拆行
 \newcommand\kry[3]{\mbox{\krhan{#1} \ja{#2} \ko{#3}}}
 \newcommand\kryomi[3]{\kry{#1}{#2}{#3}\hskip1.1em plus.4em minus.2em\penalty0 }
-\newcommand\krwords[1]{\directlua{tex.sprint(krbook.words("\luaescapestring{\detokenize{#1}}"))}}
 % 音高线：\pitch{가구}{LH}，L 低、H 高，一个音节一个字母
 \newcommand\pitch[2]{\leavevmode\begingroup\setbox0\hbox{\ko{#1}}\hbox{\directlua{krbook.pitch("#2",\number\wd0,\number\ht0)}\box0}\endgroup}
-\newcommand\colorlevel[1]{\directlua{krbook.level=#1}}
-\newcommand\hanjamode[1]{\directlua{krbook.hanja="#1"}}
 
 % ---------- 边栏 ----------
 \newbox\kr@notebox
@@ -109,14 +104,13 @@
   \setbox\kr@notebox\vtop{\hsize\krmarginw\linewidth\hsize\columnwidth\hsize\zhsetup\fontsize{8pt}{12.5pt}\selectfont
     \kr@noattr\color@begingroup\normalcolor\parindent0pt\raggedright\hangindent1em\hangafter1\leavevmode #1\par\color@endgroup}%
   \directlua{if not krbook.dry then krbook.note(\number\kr@notebox) end}\endgroup}
-% 生词：一行放得下就全写在一行，放不下就把“中文｜日语”另起一行
-\newcommand\krglossline[3]{\setbox0\hbox{#1\hskip.5em #2\krbar\ja{#3}}\setbox2\hbox{#1}%
-  \ifdim\wd0>\hsize \ifdim\wd2>\hsize\unhbox2\else\box2\fi\hfil\break\hbox{#2}\krbar\ja{#3}\else\if\relax\detokenize{#3}\relax #1\hskip.5em #2\else\unhbox0 \fi\fi}
+% 生词：一行放得下就全写在一行，放不下就把“中文｜日语”另起一行。两种写法相同的只写一次
+\newcommand\krglossline[3]{\def\kr@zh{#2}\def\kr@jp{#3}\ifx\kr@zh\kr@jp\let\kr@jp\@empty\fi
+  \setbox0\hbox{#1\hskip.5em #2\ifx\kr@jp\@empty\else\krbar\ja{#3}\fi}\setbox2\hbox{#1}%
+  \ifdim\wd0>\hsize \ifdim\wd2>\hsize\unhbox2\else\box2\fi\hfil\break\hbox{#2}\ifx\kr@jp\@empty\else\krbar\ja{#3}\fi\else\unhbox0 \fi}
 \newcommand\krbar{｜}
-% 给索引记页码：w 生词、g 语法、u 课。表格换行时 TeX 会先展开下一格的开头，不加 \protected 记号就落到格子外面
-\protected\def\krx#1#2{\directlua{krbook.xmark("#1","\luaescapestring{\detokenize{#2}}")}}
-\newcommand\g[1]{\side{\directlua{krbook.gloss("\luaescapestring{#1}")}}\krx{w}{#1}}  % 生词，内容取自词库
-\newcommand\gphrase[3]{\side{\krglossline{\ko{#1}}{#2}{#3}}}                       % 词组：韩文、中文、日语
+\newcommand\g[1]{\side{\directlua{krbook.gloss("\luaescapestring{#1}")}}} % 生词，内容取自词库
+\newcommand\gphrase[3]{\side{\krglossline{\ko{#1}}{#2}{#3}}} % 词组：韩文、中文、日语
 \newcommand\gform[2]{\side{\setbox0\hbox{{\color{krgram}\ko{#1}}}\setbox2\hbox{\ja{#2}}% 语法形式，只给日语对应
   \copy0 \ifdim\dimexpr\wd0+\wd2+.5em>\hsize\hfil\break\else\hskip.5em\fi\unhbox2 }}
 \newcommand\sidenote[2]{\side{\textbf{#1}\par\hangindent0pt\hangafter1\relax #2}}
@@ -138,20 +132,19 @@
 \newcommand\kr@recto{\kr@endpage\ifodd\c@page\else\directlua{krbook.chapter_end=true}\thispagestyle{empty}\null\clearpage\directlua{krbook.chapter_end=false}\fi}
 \newcommand\kr@dest[1]{\pdfextension dest name{#1} xyz\relax}
 \newcommand\kr@outline[3]{\pdfextension outline goto name{#1} count #2{\directlua{tex.sprint(-2,krbook.utf16("\luaescapestring{#3}"))}}\relax}
-\newcommand\kr@numbox[3]{\colorbox{krslate}{\hbox to#1{\hss\vrule width0pt height#2 depth2.8mm{\color{white}\sffamily\bfseries #3}\hss}}}
 \newcommand\kr@openunit{\ifkr@afterpart\global\kr@afterpartfalse\vspace{4mm}\else\kr@endpage\fi\global\kr@inunittrue\directlua{krbook.cards=false}}
 \newcommand\kr@opencard{\par\ifkr@inunit\kr@endpage\global\kr@inunitfalse\else\ifkr@afterpart\vspace{5mm}\else\addvspace{7mm plus3mm minus2mm}\fi\fi\global\kr@afterpartfalse\directlua{krbook.cards=true}}
-\newcommand\kr@band[5]{% 数字框里的字、标题、副标题、第一行、第二行
+\newcommand\kr@band[5]{% 课号、标题、副标题、第一行、第二行
   \begin{full}\fboxsep0pt
     \colorbox{krslatebg}{\begin{minipage}{\fullw}\kern3.2mm\hskip4mm
-      \begin{minipage}[c]{15mm}\kr@numbox{13mm}{10.2mm}{\fontsize{23pt}{23pt}\selectfont #1}\end{minipage}%
-      \begin{minipage}[c]{120mm}{\sffamily\bfseries\fontsize{17pt}{23pt}\selectfont #2}\hfill{\fontsize{10pt}{14pt}\selectfont #3}\\[1.2mm]
+      \begin{minipage}[t]{15mm}\sffamily\bfseries\fontsize{23pt}{23pt}\selectfont\color{krslate}#1\end{minipage}%
+      \begin{minipage}[t]{120mm}{\sffamily\bfseries\fontsize{17pt}{23pt}\selectfont #2}\hskip4mm{\fontsize{10pt}{14pt}\selectfont #3}\\[1.2mm]
         \fontsize{9.3pt}{14pt}\selectfont #4\par #5\end{minipage}\par\kern3.2mm\end{minipage}}%
   \end{full}\par\nobreak\vspace{3mm}}
-\newcommand\lesson[1]{\kr@openunit
-  \directlua{krbook.open_unit("#1")}\setcounter{krq}{0}%
-  \kr@dest{kru#1}\kr@outline{kru#1}{0}{\kr@uplain}\krx{u}{#1}%
-  \gdef\kr@hunit{\kr@uname\quad\kr@utitle}\addcontentsline{toc}{krunit}{#1}%
+\newcommand\lesson[1]{\ifkr@book\else\directlua{krbook.lone("#1")}\fi\kr@openunit
+  \directlua{krbook.open_unit("#1") krbook.watch()}\setcounter{krq}{0}%
+  \kr@dest{kru#1}\kr@outline{kru#1}{0}{\kr@uplain}%
+  \gdef\kr@hunit{\kr@hnumber\quad\kr@utitle}\addcontentsline{toc}{krunit}{#1}%
   \kr@band{#1}{\kr@utitle}{\kr@usub}{\textbf{学完能做}\enspace\kr@ugoal}{\textbf{要先会}\enspace\kr@upre}}
 % 分部标题：另起一页，后面直接排第一课。前面是计划卡片、这一页还空着一大半，就接着排
 % 第二、三册很厚，要在两部分之间分成上下两本装订，所以第二部分从右页开始
@@ -164,35 +157,36 @@
   \begin{full}\fboxsep0pt\colorbox{krslate}{\hbox to\fullw{\vrule width0pt height8.6mm depth4.4mm\hskip4mm\color{white}\sffamily
     {\fontsize{10pt}{14pt}\selectfont\kr@pname}\hskip4mm{\bfseries\fontsize{17pt}{23pt}\selectfont\kr@ptitle}\hfil{\fontsize{10pt}{14pt}\selectfont\kr@prange}\hskip4mm}}\par
     \vspace{2.6mm}\parindent2em\kr@pintro\par\end{full}\par\global\kr@afterparttrue}
-% 还没写的课：一张计划卡片，几课排在一页
+% 还没写的课：一张计划卡片，几课排在一页，页眉上注明
 \newcommand\krcard[1]{\kr@opencard
   \directlua{krbook.open_unit("#1")}\kr@dest{kru#1}\kr@outline{kru#1}{0}{\kr@uplain}%
-  \gdef\kr@hunit{\kr@prange}\addcontentsline{toc}{krunit}{#1}%
-  \kr@cardhead{#1}{\krx{u}{#1}\kr@utitle}{\kr@usub}\begin{wide}\directlua{krbook.card("#1")}\end{wide}}
+  \gdef\kr@hunit{还没写的课}\addcontentsline{toc}{krunit}{#1}%
+  \kr@cardhead{#1}{\kr@utitle}{\kr@usub}\begin{wide}\directlua{krbook.card("#1")}\end{wide}}
 \newcommand\krtestcard[1]{\kr@opencard
   \directlua{krbook.open_test("#1")}\kr@dest{krt#1}\kr@outline{krt#1}{0}{\kr@uplain}%
-  \gdef\kr@hunit{\kr@prange}\addcontentsline{toc}{krtest}{#1}%
+  \gdef\kr@hunit{还没写的课}\addcontentsline{toc}{krtest}{#1}%
   \kr@cardhead{测}{\kr@utitle}{\kr@usub}\begin{wide}\directlua{krbook.testcard("#1")}\end{wide}}
 \newcommand\kr@cardhead[3]{%
-  \begingroup\attribute\kr@headattr=1 \hbox attr\kr@fullattr=1 to\hsize{\fboxsep0pt\colorbox{krslatebg}{\hbox to\fullw{\kr@numbox{10mm}{6mm}{\fontsize{13pt}{13pt}\selectfont #1}\hskip3mm
-    {\sffamily\bfseries\fontsize{13pt}{17pt}\selectfont #2}\hskip4mm{\fontsize{9.3pt}{14pt}\selectfont #3}\hfil{\fontsize{8pt}{10pt}\selectfont\sffamily\color{krslate}未写}\hskip3mm}}\hss}\endgroup\nobreak\vspace{1.4mm}}
+  \begingroup\attribute\kr@headattr=1 \hbox attr\kr@fullattr=1 to\hsize{\fboxsep0pt\colorbox{krslatebg}{\hbox to\fullw{\vrule width0pt height6.2mm depth2.6mm\hskip3mm
+    \hbox to14mm{\sffamily\bfseries\fontsize{13pt}{13pt}\selectfont\color{krslate}#1\hss}%
+    {\sffamily\bfseries\fontsize{13pt}{17pt}\selectfont #2}\hskip4mm{\fontsize{9.3pt}{14pt}\selectfont #3}\hfil}}\hss}\endgroup\nobreak\vspace{1.4mm}}
 \newcommand\krrow[2]{\par{\hangindent17mm\hangafter1\noindent\fontsize{9.3pt}{15.6pt}\selectfont\makebox[17mm][l]{\sffamily\bfseries #1}\rightskip0pt plus1fil\relax#2\par}}
 % 卡片里的语法：形式和日语尽量不拆开
 \newcommand\krform[2]{\setbox0\hbox{{\color{krgram}\ko{#1}}\hskip.45em\ja{#2}}\ifdim\wd0>\dimexpr\hsize-17mm{\color{krgram}\ko{#1}}\hskip.45em\ja{#2}\else\box0 \fi}
 \newcommand\krformsep{\hskip1.3em plus.8em minus.3em\relax}
 % 阶段测试和模拟考试：答案写在 krtestkey 里，自动排到书末。第一册第 30 课是模拟考试，也用 krtestkey
 \newcommand\krtest[1]{\kr@openunit
-  \directlua{krbook.open_test("#1")}\setcounter{krq}{0}%
-  \kr@dest{krt#1}\kr@outline{krt#1}{0}{\kr@uplain}\krx{t}{#1}%
+  \directlua{krbook.open_test("#1") krbook.watch()}\setcounter{krq}{0}%
+  \kr@dest{krt#1}\kr@outline{krt#1}{0}{\kr@uplain}%
   \gdef\kr@hunit{\kr@utitle}\addcontentsline{toc}{krtest}{#1}%
   \kr@band{测}{\kr@utitle}{\kr@usub}{\textbf{题量}\enspace\kr@ugoal}{\textbf{过关}\enspace\kr@upre}}
 % \sect[颜色]{标题}：hanja 汉字、gram 语法、sound 发音，其余用 slate
-\newcommand\sect[2][slate]{\par\addvspace{4.2mm plus1.2mm minus.6mm}%
-  {\attribute\kr@headattr=1 \noindent\sffamily\bfseries\fontsize{11.5pt}{16pt}\selectfont\color{kr#1}\rule[-.16em]{3.4pt}{1.08em}\hskip2mm #2\par}\nobreak\vspace{1mm}}
+\newcommand\sect[2][slate]{\par\addvspace{4.6mm plus1.2mm minus.6mm}%
+  {\attribute\kr@headattr=1 \noindent\sffamily\bfseries\fontsize{13pt}{18pt}\selectfont\color{kr#1}#2\par}\nobreak\vspace{.8mm}}
 \newcommand\subsect[1]{\par\addvspace{2.6mm plus.6mm minus.4mm}{\attribute\kr@headattr=1 \noindent\sffamily\bfseries\fontsize{10pt}{15pt}\selectfont #1\par}\nobreak\vspace{.4mm}}
 % 语法条目：形式、日语对应
 \newcommand\grammar[2]{\par\addvspace{3mm plus1mm minus.6mm}%
-  {\attribute\kr@headattr=1 \noindent\fboxsep1.4mm\colorbox{krgrambg}{\hbox to\dimexpr\hsize-2.8mm{{\color{krgram}\kosetup\kosans\bfseries\fontsize{13pt}{17pt}\selectfont\krx{g}{#1}\directlua{krbook.form("\luaescapestring{\detokenize{#1}}")}}\hfil{\fontsize{10pt}{17pt}\selectfont\ja{#2}}}}\par}\nobreak\vspace{1.4mm}}
+  {\attribute\kr@headattr=1 \noindent\fboxsep1.4mm\colorbox{krgrambg}{\hbox to\dimexpr\hsize-2.8mm{{\color{krgram}\kosetup\kosans\bfseries\fontsize{13pt}{17pt}\selectfont\directlua{krbook.form("\luaescapestring{\detokenize{#1}}")}}\hskip5mm{\fontsize{10pt}{17pt}\selectfont\ja{#2}}\hfil}}\par}\nobreak\vspace{1.4mm}}
 \newcommand\trap[1]{\par\addvspace{2mm}\noindent{\fboxsep2mm\colorbox{krwarnbg}{\parbox{\dimexpr\hsize-4mm}{\fontsize{9.3pt}{15.6pt}\selectfont\textbf{陷阱}\enspace #1}}}\par\addvspace{2mm}}
 
 % ---------- 表格 ----------
@@ -204,9 +198,10 @@
 \newcolumntype{L}{>{\kr@cf}l}\newcolumntype{C}{>{\kr@cf}c}\newcolumntype{R}{>{\kr@cf}r}
 \newbox\kr@tab
 \newdimen\kr@target
+\newdimen\kr@maxsep\kr@maxsep=5mm % 列与列最多隔这么远的两倍，再宽就看不出哪几格是一行
 \newcount\kr@cols
-\newcommand\krline[1]{\noalign{{\color{krslate}\hrule height #1}}}
-\newcommand\krgroup[1]{\noalign{\gdef\kr@cf{}}\krline{.3pt}\multicolumn{\kr@cols}{@{\hskip1.6mm}l}{\attribute\kr@headattr=1 \sffamily\bfseries #1}\\}
+% 表头靠底色分开，表里不画线，只在最后画一条。小标题上面多空一点
+\newcommand\krgroup[1]{\noalign{\gdef\kr@cf{}}\multicolumn{\kr@cols}{@{\hskip1.6mm}l}{\vrule width0pt height15.5pt\attribute\kr@headattr=1 \sffamily\bfseries #1}\\}
 \newcommand\cellstack[1]{\begin{tabular}[c]{@{}l@{}}#1\end{tabular}}
 \ExplSyntaxOn
 \tl_new:N\l_kr_tcolor_tl \tl_new:N\l_kr_tsize_tl \tl_new:N\l_kr_tlead_tl
@@ -218,40 +213,34 @@
 \cs_new_protected:Npn\kr_build_table:nnn #1#2#3{
   \setbox\kr@tab\hbox{\fontsize{\l_kr_tsize_tl pt}{\l_kr_tlead_tl pt}\selectfont
     \gdef\kr@cf{\sffamily\bfseries}
-    \begin{tabular}{@{\hskip1.6mm}#1@{\hskip1.6mm}}\krline{.8pt}#2\\\krline{.4pt}\noalign{\gdef\kr@cf{}}#3\krline{.8pt}\end{tabular}}
+    \begin{tabular}{@{\hskip1.6mm}#1@{\hskip1.6mm}}#2\\\noalign{\gdef\kr@cf{}}#3\noalign{{\color{krslate}\hrule~height.4pt\kr@rule}}\end{tabular}}
   \directlua{krbook.tablehead(\number\kr@tab,"\l_kr_tcolor_tl bg")}}
 \NewDocumentEnvironment{krtab}{O{}mm+b}{
   \par\addvspace{2.6mm}\begingroup\keys_set:nn{krbook/tab}{#1}
-  \tabcolsep1.5mm\kr@cols=\tl_count:n{#2}\relax
+  \tabcolsep1.5mm\kr@cols=\tl_count:n{#2}\relax\let\kr@rule\@empty
   \directlua{krbook.dry=true}\kr_build_table:nnn{#2}{#3}{#4}\directlua{krbook.dry=false}
   \ifdim\wd\kr@tab>\fullw
     \ClassError{krbook}{表格太宽：\the\wd\kr@tab，通栏只有 \the\fullw}{减列或缩短文字，不要让单元格折行。}
   \fi
   \ifdim\wd\kr@tab>\hsize\kr@target\fullw\else\kr@target\hsize\fi
-  \ifnum\kr@cols>1 \advance\tabcolsep\dimexpr(\kr@target-\wd\kr@tab)/(2*\kr@cols-2)\relax\fi
+  \ifnum\kr@cols>1 \advance\tabcolsep\dimexpr(\kr@target-\wd\kr@tab)/(2*\kr@cols-2)\relax\ifdim\tabcolsep>\kr@maxsep\tabcolsep\kr@maxsep\fi\fi
+  \def\kr@rule{width\kr@target}
   \kr_build_table:nnn{#2}{#3}{#4}
   \ifdim\kr@target>\hsize\def\kr@tattr{1}\else\def\kr@tattr{0}\fi
   \bool_if:NTF\l_kr_split_bool
-    {\penalty\z@\directlua{krbook.splittable(\number\kr@tab,\kr@tattr)}}
+    {\nobreak\directlua{krbook.splittable(\number\kr@tab,\kr@tattr)}}
     {\hbox attr\kr@fullattr=\kr@tattr~to\hsize{\box\kr@tab\hss}}
   \endgroup\par\addvspace{2.2mm}}{}
 \ExplSyntaxOff
 
 % ---------- 例句 ----------
-% \ex{韩文}{日文}、\exok、\exno：日文放得下就并排，放不下就换到下一行。两种排法都按通栏对齐，左页的例句才不会左右错开
-\newbox\kr@exa\newbox\kr@exb
-\newdimen\kr@excol\kr@excol=67mm
-\newcommand\kr@ex[4]{\par
-  \setbox\kr@exa\hbox{\fontsize{10.5pt}{18pt}\selectfont\makebox[4.6mm][l]{#1}\K{#2}}%
-  \setbox\kr@exb\hbox{\fontsize{9.3pt}{18pt}\selectfont\ja{#3}#4}%
-  \ifdim\ht\kr@exa>13pt \vskip.9mm\relax\fi % 有注音的一行，和上一行拉开一点
-  \ifdim\wd\kr@exa>\kr@excol\kr@exstack\else\ifdim\wd\kr@exb>\dimexpr\fullw-\kr@excol-2mm\kr@exstack\else
-    \hbox attr\kr@fullattr=1 to\hsize{\vrule width0pt height11.6pt depth5pt\hbox to\dimexpr\kr@excol+2mm{\box\kr@exa\hfil}\box\kr@exb\hss}\fi\fi}
-\newcommand\kr@exstack{\hbox attr\kr@fullattr=1 to\hsize{\vrule width0pt height11.6pt depth4pt\box\kr@exa\hss}\nobreak
-  \hbox attr\kr@fullattr=1 to\hsize{\vrule width0pt height9pt depth5pt\hskip4.6mm\box\kr@exb\hss}}
-\newcommand\ex[2]{\kr@ex{}{#1}{#2}{}}
-\newcommand\exok[2]{\kr@ex{○}{#1}{#2}{}}
-\newcommand\exno[2]{\kr@ex{×}{#1}{}{#2}\nobreak} % 错句后面跟着对的，两句不分在两页
+% \ex{韩文}{日文}、\exok、\exno：日文排在韩文下面，两行挨紧，和上下文拉开。左边和段首的字对齐
+\newcommand\kr@ex[5]{\par\addvspace{1.3mm}{\parindent0pt\leftskip2em\rightskip0pt plus5em\relax
+  \fontsize{10.5pt}{18pt}\selectfont\leavevmode\llap{\hbox to4.8mm{#1\hss}}\K{#2}\par\nobreak
+  \fontsize{9.3pt}{14.5pt}\selectfont\noindent\ja{#3}#4\par}#5\addvspace{1.3mm}}
+\newcommand\ex[2]{\kr@ex{}{#1}{#2}{}{}}
+\newcommand\exok[2]{\kr@ex{○}{#1}{#2}{}{}}
+\newcommand\exno[2]{\kr@ex{×}{#1}{}{#2}{\nobreak}} % 错句后面跟着对的，两句不分在两页
 
 % ---------- 习题 ----------
 \newcounter{krq}
@@ -284,6 +273,8 @@
 \newenvironment{krcode}{\par\addvspace{1.6mm}\begingroup\obeylines\obeyspaces\parindent1em\ttfamily\fontsize{9.3pt}{15pt}\selectfont}{\par\endgroup\addvspace{1.6mm}}
 % 小字
 \newenvironment{krsmall}{\par\begingroup\parindent0pt\fontsize{8pt}{13pt}\selectfont\raggedright}{\par\endgroup}
+% 一课的答案，放在课末。这里没有旁注，排成通栏
+\newenvironment{kranswers}{\begin{wide}\sect{答案}\begin{krsmall}}{\end{krsmall}\end{wide}}
 
 % ---------- 排到书末的内容 ----------
 % krtestkey 测试答案，\krcredit 一篇阅读的出处，krorigin 例句等零散材料的出处，\krcite 引用文献（条目在 data/refs.tsv）
@@ -297,18 +288,24 @@
   \tl_gput_right:Ne\g_kr_origins_tl{\exp_not:N\kr_origin:nn{\kr@uname}{\exp_not:V\kr@crdo\exp_not:n{#2。}\exp_not:V\kr@crlic\exp_not:n{。\krurl}{\exp_not:V\kr@crurl}}}}
 \cs_new_protected:Npn\kr_key_head:n #1{\subsect{#1}}
 \cs_new_protected:Npn\kr_origin:nn #1#2{\par\addvspace{1.2mm}\noindent\textbf{#1}\quad #2\par}
-\NewDocumentCommand\krkeys{}{\tl_if_empty:NTF\g_kr_keys_tl{\krnone{测试还没写，答案写好以后排在这里。}}{\begin{krsmall}\tl_use:N\g_kr_keys_tl\end{krsmall}}}
-\NewDocumentCommand\krorigins{}{\tl_if_empty:NTF\g_kr_origins_tl{\krnone{还没有收录材料。}}{\begin{krsmall}\kroriginnote\tl_use:N\g_kr_origins_tl\ifkr@book\directlua{krbook.licenses()}\fi\end{krsmall}}}
-\NewDocumentCommand\krsinglenotes{}{\ifkr@book\else
+\NewDocumentCommand\krkeys{}{\begin{krsmall}\tl_use:N\g_kr_keys_tl\end{krsmall}}
+\NewDocumentCommand\krorigins{}{\begin{krsmall}\tl_if_in:NnT\g_kr_origins_tl{Tatoeba}{\krtatoeba}\tl_use:N\g_kr_origins_tl\ifkr@book\directlua{krbook.licenses()}\fi\end{krsmall}}
+% 整册的书末：测试答案、网上延伸、参考文献、材料出处，没有内容的一节不排
+\NewDocumentCommand\krbackmatter{}{\krback
+  \tl_if_empty:NF\g_kr_keys_tl{\krchapter{测试答案}\krkeys}
+  \directlua{if~krbook.haslinks()~then~tex.sprint("\\krchapter[\\krlinknote]{网上延伸}\\krlinks")~end}
+  \directlua{if~krbook.cited()~then~tex.sprint("\\krchapter{参考文献}\\krrefs")~end}
+  \tl_if_empty:NF\g_kr_origins_tl{\krchapter{材料出处}\krorigins}}
+% 单编一课时，这些排在课末
+\NewDocumentCommand\krsinglenotes{}{\ifkr@book\else\begin{wide}
   \tl_if_empty:NF\g_kr_keys_tl{\sect{答案}\krkeys}\tl_gclear:N\g_kr_keys_tl
   \directlua{if~krbook.cited()~then~tex.sprint("\\sect{参考文献}\\krrefs")~end}
-  \tl_if_empty:NF\g_kr_origins_tl{\sect{出处}\krorigins}\tl_gclear:N\g_kr_origins_tl\directlua{krbook.clearcites()}\fi}
+  \tl_if_empty:NF\g_kr_origins_tl{\sect{出处}\krorigins}\tl_gclear:N\g_kr_origins_tl\directlua{krbook.clearcites()}\end{wide}\fi}
 \ExplSyntaxOff
-\newcommand\kroriginnote{课文、练习和没有列在下面的例句都由本书自编。汉字词的写法和读音据《标准国语大辞典》核对。Tatoeba 的例句取自 tatoeba.org，协议是 \directlua{krbook.license("CC-BY-2.0-FR")}，作者都自认是韩语母语者。数字是句子编号，后面是作者。本书删改过，词尾换成了学过的形式。\par}
+\newcommand\krtatoeba{Tatoeba 的例句取自 tatoeba.org，协议是 \directlua{krbook.license("CC-BY-2.0-FR")}，作者都自认是韩语母语者。数字是句子编号，后面是作者。本书删改过，词尾换成了学过的形式。\par}
 \newcommand\krlictext[1]{\par\addvspace{1.2mm}\noindent\textbf{协议全文}\quad #1\par}
 \newcommand\krtopicrows{\directlua{krbook.topics()}}
 \newcommand\krlimitrows{\directlua{krbook.limits()}}
-\newcommand\krnone[1]{{\color{krslate}\noindent #1\par}}
 \newcommand\krlinknote{协议不许改动的材料，还有录音和视频，请到原网站看}
 \newcommand\krlinks{\begin{krsmall}\directlua{krbook.links()}\end{krsmall}}
 \newcommand\krlinkrow[5]{\par\hangindent18mm\hangafter1\noindent\makebox[18mm][l]{#1}《#2》#3\quad #4\quad\krurl{#5}\par}
@@ -339,7 +336,7 @@
   \nobreak\hrule height.8pt\endgroup\nobreak\vspace{3.4mm}}
 % 按 data/units.tsv 的顺序排完全册：写好的课收进来，没写的排计划卡片
 \newcommand\krunits{\directlua{krbook.units_all()}}
-\newcommand\krcontents{\kr@endpage{\let\addcontentsline\@gobblethree\kr@chapter{目录}{\directlua{if krbook.unwritten() > 0 then tex.sprint("灰色的课还没写，正文里先放一张计划卡片") end}}}\@starttoc{toc}}
+\newcommand\krcontents{\kr@endpage{\let\addcontentsline\@gobblethree\kr@chapter{目录}{\directlua{if krbook.unwritten() > 0 then tex.sprint("灰色的课还没写") end}}}\@starttoc{toc}}
 \newcommand*\l@krchap[2]{\directlua{krbook.tocchap("\luaescapestring{#1}","#2")}}
 \newcommand*\l@krpart[2]{\directlua{krbook.tocpart("#1","#2")}}
 \newcommand*\l@krunit[2]{\directlua{krbook.tocunit("#1","#2")}}
@@ -347,21 +344,33 @@
 \newcommand\kr@tocpart[3]{\par\addvspace{3mm}\hbox to\hsize{\vrule width0pt height10pt depth4.6pt{\sffamily\fontsize{10pt}{14pt}\selectfont\color{krslate}#1\quad\textbf{#2}\hfil #3}}\nobreak\hrule height.4pt\nobreak\vspace{1mm}}
 % 号码、标题、学完能做、页码、颜色
 \newcommand\kr@tocrow[5]{\par{\noindent\fontsize{9.3pt}{15.2pt}\selectfont\setbox0\hbox{#2}\hbox to\hsize{{\color{#5}\hbox to7mm{\sffamily #1\hss}\ifdim\wd0<54mm \hbox to54mm{#2\hfil}\else#2\hskip3mm\fi{\fontsize{8pt}{12pt}\selectfont #3}\hfil\hskip2mm#4}}\par}}
-% 索引的一条：页码靠右。放不下时页码换到下一行，还是靠右
-\newcommand\kridx[2]{\par\hangindent1em\hangafter1\noindent #1\nobreak\hfill\penalty50\hskip.6em\null\nobreak\hfill\hbox{#2}\par}
-\newcommand\kridxhead[1]{\par\addvspace{2mm}{\attribute\kr@headattr=1 \noindent\sffamily\bfseries\fontsize{10pt}{14pt}\selectfont\ko{\kosans\bfseries #1}\par}\nobreak}
-\newcommand\krindex[1]{\begin{multicols}{\directlua{tex.sprint(krbook.index_columns["#1"])}}\columnsep5mm\raggedright\parindent0pt\fontsize{8pt}{13pt}\selectfont\directlua{krbook.index["#1"]()}\end{multicols}}
+
+% ---------- 附册的索引 ----------
+% 一条：印在页眉上的词、内容、册-课。号码靠右，放不下时换到下一行，还是靠右
+% 页眉的记号要放在段落里面，放在段落前面，字母标题就会和第一条分在两栏
+\NewMarkClass{kridx}
+\newcommand\kridx[3]{\par\hangindent1em\hangafter1\noindent\InsertMark{kridx}{#1}#2\nobreak\hfill\penalty50\hskip.6em\null\nobreak\hfill\hbox{#3}\par}
+% 字母标题连同上面的空当正好占两行，各栏的行就对得齐
+\newcommand\kridxhead[1]{\par\addvspace{13pt}{\attribute\kr@headattr=1 \noindent\sffamily\bfseries\fontsize{10pt}{13pt}\selectfont\ko{\kosans\bfseries #1}\par}\nobreak}
+% \krindex[小字说明]{g/w/h}{标题}{引导语}：每种索引另起一页，可以单独打印
+\newcommand\krindex[4][]{\kr@endpage\kr@chapter{#3}{#1}#4\gdef\kr@hguide{\ko{\FirstMark{kridx}} ～ \ko{\LastMark{kridx}}}%
+  \begin{multicols}{\directlua{tex.sprint(krbook.index_columns["#2"])}}\columnsep5mm\raggedcolumns\raggedright\parskip0pt\parindent0pt\fontsize{8pt}{13pt}\selectfont\directlua{krbook.index["#2"]()}\end{multicols}%
+  \kr@endpage\global\let\kr@hguide\@empty}
+\newcommand\krpending[1]{\directlua{if krbook.pending() then tex.sprint("\luaescapestring{#1}") end}} % 还有课没写时才印
 
 % ---------- 页眉页脚 ----------
-% 外侧是课名和页码，内侧是书名或部名。整册的颜色说明在凡例里，单编一课时才印在页脚
+% 外侧是课号、课名和页码，内侧是书名或部名；索引的内侧是这一页的首尾两条。整册的颜色说明在凡例里，单编一课时才印在页脚
+\newcommand\kr@hguide{}
+\newcommand\kr@hinner[1]{\ifx\kr@hguide\@empty#1\else\kr@hguide\fi}
+\newcommand\kr@hnumber{{\fontsize{10pt}{10pt}\selectfont\bfseries\kr@uname}}
 \newcommand\kr@legend{\ifkr@book\else\directlua{if krbook.level >= 3 then tex.sprint("\\krlegendtext") end}\fi}
 \newcommand\krlegendtext{\krhan{\kosans 漢}\,汉字\quad\ko{\krgram{는}}\,助词和词尾\quad\ko{\krtarget{서}}\,本课新语法\quad{\begingroup\directlua{krbook.newmark("sound")}\ko{ㅇㅇ}\endgroup}\,读音和拼写不同}
 \newcommand\kr@small{\kr@noattr\zhsetup\normalcolor\fontsize{8pt}{10pt}\selectfont\sffamily}
 \newcommand\kr@folio{{\normalfont\fontsize{10pt}{10pt}\selectfont\thepage}}
 \def\ps@kr{%
-  \def\@oddhead{\kr@small\hbox to\fullw{\kr@hpart\hfill\kr@hunit}\hss}%
+  \def\@oddhead{\kr@small\hbox to\fullw{\kr@hinner\kr@hpart\hfill\kr@hunit}\hss}%
   \def\@oddfoot{\kr@small\hbox to\fullw{\kr@legend\hfill\kr@folio}\hss}%
-  \def\@evenhead{\kr@small\hskip-\dimexpr\fullw-\textwidth\relax\hbox to\fullw{\kr@hunit\hfill\kr@hbook}\hss}%
+  \def\@evenhead{\kr@small\hskip-\dimexpr\fullw-\textwidth\relax\hbox to\fullw{\kr@hunit\hfill\kr@hinner\kr@hbook}\hss}%
   \def\@evenfoot{\kr@small\hskip-\dimexpr\fullw-\textwidth\relax\hbox to\fullw{\kr@folio\hfill\kr@legend}\hss}}
 \pagestyle{kr}
 % 分页发生在通栏或标题里时，页眉页脚的盒子会带上那里的标记，出页时被当成通栏再移一次，所以排页眉前先清掉
