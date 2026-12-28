@@ -37,6 +37,8 @@
 \newjfontfamily\hanjafont{Noto Serif CJK KR}[JFM=ujis]
 \newfontfamily\kofont{Noto Serif CJK KR}[Script=Hangul,Language=Korean,WordSpace={1.25,1.6,.6},BoldFont={Noto Sans CJK KR Medium},BoldFeatures={Script=Hangul,Language=Korean}]
 \newfontfamily\kosans{Noto Sans CJK KR}[Script=Hangul,Language=Korean,WordSpace={1.25,1.6,.6},BoldFont={Noto Sans CJK KR Bold},BoldFeatures={Script=Hangul,Language=Korean}]
+% 古谚文要用 HarfBuzz 排，不然旁点跑到字的右边，ㆁ、ㆆ 收音会拆开
+\newfontfamily\koold{Noto Serif CJK KR}[Renderer=HarfBuzz,Script=Hangul,Language=Korean,WordSpace={1.25,1.6,.6}]
 \ltjsetparameter{jacharrange={-2,-7},xkanjiskip={.2\zw plus 1pt minus .5pt}}
 % “1～5”不在波浪线两边换行，日语的“〜から”不在波浪线后面换行
 \ltjsetparameter{prebreakpenalty={`～,10000},postbreakpenalty={`～,10000}}
@@ -291,6 +293,9 @@
 \newcommand\kritem[2]{\hbox to\hsize{\K{#1}\hskip2mm{\color{krslate!45}\leaders\hbox to1.6mm{\hss.\hss}\hfill}\hskip2mm#2}}
 \newcommand\krboardline[1]{\K{#1}\par}
 % 汉文原文，字形用韩国的写法
+% 中世韩语原文和行内的古谚文
+\newenvironment{krold}{\par\addvspace{1.6mm}\begingroup\leftskip1em\rightskip1em plus1fil\parindent0pt\kosetup\koold\fontsize{11.5pt}{21pt}\selectfont}{\par\endgroup\addvspace{1.6mm}}
+\newcommand\kold[1]{{\kosetup\koold #1}}
 \newenvironment{original}{\par\addvspace{1.6mm}\begingroup\leftskip1em\rightskip1em\parindent0pt\hanjafont\fontsize{11.5pt}{20pt}\selectfont}{\par\endgroup\addvspace{1.6mm}}
 % 命令行，照原样排
 \newenvironment{krcode}{\par\addvspace{1.6mm}\begingroup\obeylines\obeyspaces\parindent1em\ttfamily\fontsize{9.3pt}{15pt}\selectfont}{\par\endgroup\addvspace{1.6mm}}

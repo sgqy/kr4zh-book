@@ -18,9 +18,8 @@ DONE = {1: 308, 2: 560}                               # 写完的两册的页数
 READING = {1: 11200, 2: 40700, 3: 58800}              # 词节。写完的两册包括课文、阅读、测试和听力原文
 INTENSIVE = 900                                       # 第三册每单元精读的词节，其余是泛读
 FRONT = 6                                             # 扉页、前言、凡例、目录
-BACK = {1: 9, 2: 11, 3: 10}                           # 附册里各册的听力原文、测试答案、网上延伸、材料出处和参考文献
-HANJA_LINES = 4309                                    # 汉字索引写完以后的行数：词表里有 1,975 个字，照词典数据和栏宽算出
-INDEX_WORDS, INDEX_HANJA, INDEX_GRAMMAR = 127, 138, 80  # 索引每页放得下多少：词、汉字索引的行、语法
+BACK = 49                                             # 附册里三册的听力原文、测试答案、网上延伸、材料出处和参考文献
+INDEX_WORDS, INDEX_HANJA, INDEX_GRAMMAR = 135, 195, 64  # 索引每页放得下多少：词、带汉字的词（汉字索引）、语法
 NOTES = 7                                             # 附册里的编写说明
 
 
@@ -50,9 +49,19 @@ def volume3():
     return FRONT + 14 * unit + 2 * 10                                # 2 次测试，每次 10 页
 
 
+def lexicon():
+    """三册写完以后有多少词条，其中多少带汉字。第三册没写的单元，照写完的平均算"""
+    rows = table("lexicon.tsv")
+    third = [r for r in rows if r["册"] == "3"]
+    rest = 14 / len({r["课"] for r in third}) - 1
+    return [len(rows) + len(third) * rest,
+            sum(bool(r["汉字"]) for r in rows) + sum(bool(r["汉字"]) for r in third) * rest]
+
+
 def appendix():
     """测试答案、材料出处、三册合用的索引，加上编写说明"""
-    return 4 + sum(BACK.values()) + sum(WORDS.values()) / INDEX_WORDS + HANJA_LINES / INDEX_HANJA + len(table("grammar.tsv")) / INDEX_GRAMMAR + NOTES
+    words, hanja = lexicon()
+    return 4 + BACK + words / INDEX_WORDS + hanja / INDEX_HANJA + len(table("grammar.tsv")) / INDEX_GRAMMAR + NOTES
 
 
 PAGES = {"第一册": DONE[1], "第二册": DONE[2], "第三册": volume3(), "附册": appendix()}

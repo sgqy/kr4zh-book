@@ -471,7 +471,8 @@ local function text_of(n, buf)
   buf = buf or {}
   for c in node.traverse(n) do
     if c.id == GLYPH then
-      if c.char < 0xE000 or c.char > 0xF8FF then buf[#buf + 1] = utf8.char(c.char) end
+      -- 古谚文用 HarfBuzz 排，拼出来的字形没有码位，编号在 0x10FFFF 以上
+      if c.char < 0xE000 or c.char > 0xF8FF and c.char <= 0x10FFFF then buf[#buf + 1] = utf8.char(c.char) end
     elseif c.id == GLUE and c.width > 0 then
       buf[#buf + 1] = " "
     elseif (c.id == HLIST or c.id == VLIST) and c.list then
@@ -1481,10 +1482,10 @@ end
 -- 前言和凡例讲过的事，课文里不再讲；一课里的说明，别的课不照抄。
 -- 选色、校对这类编写上的事只写在文档和附册里，前言、凡例和课文里都不讲。
 -- 只比中文，韩文、日文、题目、答案、标题、表内小标题和书名都不算
-local SKIP = { ko = 1, ja = 1, krhan = 1, ipa = 1, ipaof = 1, krpron = 1, kohead = 1, krword = 1, kry = 3, kryomi = 3, pitch = 2, krlist = 1, krsign = 3,
+local SKIP = { ko = 1, kold = 1, ja = 1, krhan = 1, ipa = 1, ipaof = 1, krpron = 1, kohead = 1, krword = 1, kry = 3, kryomi = 3, pitch = 2, krlist = 1, krsign = 3,
   g = 1, gform = 2, gphrase = 3, side = 1, grammar = 2, ex = 2, exok = 2, exno = 2, question = 1, questionkeep = 1, choices = 4, sect = 1, subsect = 1,
   krgroup = 1, vocab = 2, krcredit = 2, krurl = 1, krcite = 1, writegrid = 2, lesson = 1, krtest = 1, krchapter = 1 }
-local BLOCKS = { "mplibcode", "krtext", "original", "krcode", "krorigin", "krscript", "krtestkey", "krsmall", "kranswers" }
+local BLOCKS = { "mplibcode", "krtext", "original", "krold", "krcode", "krorigin", "krscript", "krtestkey", "krsmall", "kranswers" }
 local STOP, PASS = {}, {}
 for _, c in ipairs(chars("。；！？")) do STOP[c] = true end
 for _, c in ipairs(chars(" 　，、：“”‘’（）")) do PASS[c] = true end

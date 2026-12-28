@@ -19,7 +19,7 @@ if [ "$got" = "$want" ]; then echo '版面反例：9 种错都报出来了'; els
 got=$(grep -o '第 [0-9]* 行.*才教 -고 싶다\|第 [0-9]* 行.*没有这个词尾' build/test-text.txt | sed 's/第 \([0-9]*\) 行.*/\1/' | tr '\n' ' ')
 if [ "$got" = '6 8 ' ]; then echo '课文反例：没教过的语法都报出来了'; else echo '课文反例不符'; cat build/test-text.txt; fail=1; fi
 for m in screen print; do
-  if grep -q '^KRSUMMARY' "build/test-$m.txt" && ! grep -q '^KRCHECK\|Overfull\|Missing' "build/test-$m.txt"; then
+  if grep -q '^KRSUMMARY' "build/test-$m.txt" && ! grep -q '^KRCHECK\|Overfull\|Missing\|krbook\.lua:' "build/test-$m.txt"; then
     echo "版面正例 $m：没有误报"
   else
     echo "版面正例 $m：有问题"; cat "build/test-$m.txt"; fail=1

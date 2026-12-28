@@ -61,6 +61,8 @@ compile() {
   fi
   if grep -a -n 'Missing character\|^Overfull' "$log"; then bad=1; fi
   if grep -a '^KRCHECK' "$log"; then bad=1; fi
+  # 出页时 Lua 报错不会让编译停下，但那以后的页都没有边栏，也没查过
+  if grep -a -n 'krbook\.lua:[0-9]*:' "$log"; then bad=1; fi
   grep -a '^KRSUMMARY' "$log" || bad=1
   echo "$(grep -a -o 'Output written on.*' "$log" | tail -1)"
   return $bad
