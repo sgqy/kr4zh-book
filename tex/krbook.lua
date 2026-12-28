@@ -3,7 +3,7 @@
 local M = {
   out = "screen",      -- screen 屏幕版 / print 印刷版（CMYK）
   level = 3,           -- 颜色用量：3 最多，0 只剩标题
-  hanja = "all",       -- 汉字注音：all 全注 / first 首次出现 / hard 只注猜不出的 / none 不注
+  hanja = "all",       -- 汉字注音：all 全注 / first 首次出现 / hard 只注没学过的 / none 不注
   gaplimit = 20,       -- 章内页尾留白上限，单位 mm
   cardlimit = 40,      -- 计划卡片一张不拆成两页，上限放宽
   cards = false,       -- 正在排计划卡片
@@ -119,7 +119,7 @@ function M.setup_colors(out)
 end
 
 -- ---------- 韩文标记 ----------
--- {한글|漢字}      上方注汉字；{한글|漢字|!} 表示猜不出的词，hard 模式也注
+-- {한글|漢字}      上方注汉字；{한글|漢字|!} 表示没学过的词，hard 模式也注
 -- <는>             助词、词尾
 -- <<아서>>         本课要讲的语法
 -- [같이=가치]      拼写和读音不同，等号后写实际发音
