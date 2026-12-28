@@ -100,7 +100,8 @@ luatexbase.add_to_callback("pre_linebreak_filter", function(head)
   local glyph = node.id("glyph")
   local function hangul(n) return n and n.id == glyph and n.char >= 0xAC00 and n.char <= 0xD7A3 end
   for n in node.traverse_id(glyph, head) do
-    if n.char == 0xB7 and hangul(n.next) and hangul(n.prev) and hangul(n.prev.prev) then
+    local before = n.prev and n.prev.id == glyph and n.prev.char == 0x29 or hangul(n.prev) and hangul(n.prev.prev)
+    if n.char == 0xB7 and hangul(n.next) and before then
       local p = node.new("penalty")
       p.penalty = 50
       node.insert_after(head, n, p)

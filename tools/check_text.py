@@ -40,6 +40,7 @@ for name in ("웨이", "나감사", "라니", "오스틴", "로베르토", "시�
 kiwi.add_user_word("보고서", "NNG")  # 分词器有时拆成 보 + 고서
 kiwi.add_user_word("고학력자", "NNG")
 kiwi.add_user_word("너털거리", "VV")
+kiwi.add_user_word("표변", "NNG")
 kiwi.add_user_word("굴자", "NNP")  # 第二册模拟考试里故意印错的 글자
 for form, stem in (("계세요", "계시"), ("드세요", "드시")):  # 分词器常拆成 계세 + 요、드세다
     kiwi.add_pre_analyzed_word(form, [(stem, "VV"), ("어요", "EF")], 3)
@@ -313,6 +314,8 @@ def parts_of(w):
         out &= ADJECTIVES
     if w[-2:] in ("없다", "있다") and len(w) > 2:
         out.add(w[:-2])
+    if w.endswith("별") and len(w) > 2:  # 기관별 → 기관
+        out.add(w[:-1])
     return out
 
 
