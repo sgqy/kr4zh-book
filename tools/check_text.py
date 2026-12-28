@@ -414,8 +414,9 @@ def main():
         print("没有 ref/lex.db，不分等级。建库：python tools/build_lexdb.py")
     patterns()  # 先在主进程里查语法表的短例：子进程里 sys.exit，进程池会一直等下去
     bad = 0
-    # 每个文件用一个新进程：旁注里的词会加进分词器，不能带到下一个文件
-    with multiprocessing.Pool(min(4, len(files), os.cpu_count() or 1), maxtasksperchild=1) as pool:
+    # 每个文件用一个新进程：旁注里的词会加进分词器，不能带到下一个文件。
+    # 要用 spawn 从头启动：分词器带着线程，Linux 默认的 fork 复制不了线程，子进程会一直等
+    with multiprocessing.get_context("spawn").Pool(min(4, len(files), os.cpu_count() or 1), maxtasksperchild=1) as pool:
         for n, text in pool.imap(run, files, chunksize=1):
             bad += n
             print(text, end="", flush=True)
