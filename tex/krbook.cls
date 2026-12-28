@@ -48,6 +48,7 @@
 \newcommand\kohead[1]{{\kosetup\kosans\bfseries #1}}
 \newcommand\ja[1]{{\jafont #1}}
 \newcommand\ipa[1]{{\normalfont\ltjsetparameter{jacharrange={-2,-3,-9}}[#1]}}
+\newcommand\krlen{{\normalfont\ltjsetparameter{jacharrange={-2,-3,-9}}\symbol{"02D0}}}  % 长音符号 ː，写在谚文读音里；韩文字体没有这个字
 \newcommand\ipaof[1]{\ipa{\directlua{tex.sprint(-2,krbook.ipa("\luaescapestring{#1}"))}}}
 
 % ---------- 韩文标记 ----------
