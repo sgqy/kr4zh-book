@@ -39,6 +39,7 @@ for name in ("웨이", "라니", "오스틴", "로베르토", "시엔", "미류"
     kiwi.add_user_word(name, "NNP")
 kiwi.add_user_word("보고서", "NNG")  # 分词器有时拆成 보 + 고서
 kiwi.add_user_word("너털거리", "VV")
+kiwi.add_user_word("굴자", "NNP")  # 第二册模拟考试里故意印错的 글자
 for form, stem in (("계세요", "계시"), ("드세요", "드시")):  # 分词器常拆成 계세 + 요、드세다
     kiwi.add_pre_analyzed_word(form, [(stem, "VV"), ("어요", "EF")], 3)
 
