@@ -1442,7 +1442,7 @@ local function lines(s)
 end
 local function collected(list, env)
   for _, k in ipairs(list) do
-    out("\\subsect{", k.name, "}\\begin{", env, "}")
+    out("\\krlistroom\\subsect{", k.name, "}\\begin{", env, "}")
     lines(k.body)
     out("\\end{", env, "}")
   end

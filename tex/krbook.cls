@@ -328,6 +328,8 @@
 \newenvironment{krkeylist}{\kr@twocols{\fontsize{8pt}{13pt}}}{\endkr@twocols}
 \newcommand\krkey[3]{\par\hangindent11mm\hangafter1\noindent\hbox to5.4mm{\textbf{#1}\hss}\hbox to5.6mm{#2\hss}#3\par}
 \newcommand\krkeys{\directlua{krbook.keys()}}
+% 附册里几份答案接着排。一页只剩两行的位置时，下一份的标题另起一页
+\newcommand\krlistroom{\par\penalty\z@\ifdim\pagetotal>\z@\ifdim\dimexpr\pagegoal-\pagetotal<18mm \kr@endpage\fi\fi}
 % 听力原文，字大一点，念起来方便。\krtrack{题号}{\krvoice{谁}{说的话}…}
 \newenvironment{krtracks}{\kr@twocols{\fontsize{9.3pt}{15.6pt}}}{\endkr@twocols}
 \newcommand\krtrack[2]{\par\addvspace{2mm}{\fontsize{8pt}{13pt}\selectfont\textbf{第 #1 题}\par\nobreak}#2\par}
