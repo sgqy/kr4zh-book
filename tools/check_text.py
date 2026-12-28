@@ -35,9 +35,10 @@ PARTICLE_LIKE = {"들", "씩", "쯤"}  # 分词器当后缀，语法表当助词
 NUMERAL = re.compile("[영일이삼사오육칠팔구십백천만억]{2,}")  # 汉字数词怎么拼第 1 册第 7 课教过，오천、이만 不单独查
 NATIVE = re.compile("(열|스물|서른|마흔|쉰|예순|일흔|여든|아흔)(하나|한|둘|두|셋|세|넷|네|다섯|여섯|일곱|여덟|아홉)")  # 固有数词，第 10 课
 kiwi = Kiwi()
-for name in ("웨이", "라니", "오스틴", "로베르토", "시엔", "미류", "헐리", "한빛식품", "이언 탄", "튼튼치과", "민서", "태섭", "아니타", "심베그위레", "마스터카드", "유니온페이", "햇빛아파트", "안미혜", "이정은", "탐보라산", "워드", "조니 온리", "마블코믹스", "미스터 김", "한빛구민회관", "조이립", "변존서", "왕린", "민재", "만돌이", "유피미아", "유피미아 앨런", "찹", "엌", "초·중등", "점순", "창남", "안창남", "한창남", "최현애", "한강현", "몽견초", "김 첨지", "대림"):  # 分词器不认得的人名和公司名
+for name in ("웨이", "나감사", "라니", "오스틴", "로베르토", "시엔", "미류", "헐리", "한빛식품", "이언 탄", "튼튼치과", "민서", "태섭", "아니타", "심베그위레", "마스터카드", "유니온페이", "햇빛아파트", "안미혜", "이정은", "탐보라산", "워드", "조니 온리", "마블코믹스", "미스터 김", "한빛구민회관", "조이립", "변존서", "왕린", "민재", "만돌이", "유피미아", "유피미아 앨런", "찹", "엌", "초·중등", "점순", "창남", "안창남", "한창남", "최현애", "한강현", "몽견초", "김 첨지", "대림"):  # 分词器不认得的人名和公司名
     kiwi.add_user_word(name, "NNP")
 kiwi.add_user_word("보고서", "NNG")  # 分词器有时拆成 보 + 고서
+kiwi.add_user_word("고학력자", "NNG")
 kiwi.add_user_word("너털거리", "VV")
 kiwi.add_user_word("굴자", "NNP")  # 第二册模拟考试里故意印错的 글자
 for form, stem in (("계세요", "계시"), ("드세요", "드시")):  # 分词器常拆成 계세 + 요、드세다
@@ -97,7 +98,10 @@ def patterns():
     out = {}
     for r in tsv("grammar.tsv"):
         for e in filter(None, r["例"].split("、")):
-            m = [tuple(x[:2]) for x in analyze(e) if x[1] != "S"][1:]
+            if e[0] == "=":  # 分词器在整句里拆法不同，直接写拆好的样子：=느냐는/E
+                m = [tuple(x.split("/")) for x in e[1:].split("+")]
+            else:
+                m = [tuple(x[:2]) for x in analyze(e) if x[1] != "S"][1:]
             if len(m) > 1 and m[-1] == ("다", "E"):
                 m.pop()
             if not m or m[0][1] not in "EJC":
@@ -186,13 +190,16 @@ class Lesson:
         for args, _, _ in command(s, "gform", 2):
             self.forms |= {v.translate(COMPAT) for f in args[0].split("、") for v in variants(f)}
         self.notes |= set(re.findall(r"‘([가-힣]+)’\(", s))  # ‘굴묵’(아궁이)，括号里就是解释
+        extra = []
         for name, n in (("gphrase", 3), ("g", 1), ("side", 1)):
             for args, _, _ in command(s, name, n):
                 self.notes |= set(re.findall(r"[가-힣]+", args[0]))
                 if name == "gphrase":  # 여쭤보다 的 여쭈다，拆开查时也算有旁注
                     self.notes |= {x[0] + ("다" if x[1] == "V" else "") for x in analyze(args[0]) if x[1] in "VN"}
                 if name == "gphrase" and re.fullmatch("[가-힣]{3,}", args[0]) and args[0][-1] not in "다요":
-                    kiwi.add_user_word(args[0], "NNG")  # 임팔라 这样的词分词器不认得，会拆开
+                    extra.append(args[0])  # 임팔라 这样的词分词器不认得，会拆开
+        for w in extra:  # 每加一次词，分词器下次分析前都要重建模型，所以放到最后一起加
+            kiwi.add_user_word(w, "NNG")
         self.sentences = []                       # (行号, 句子, 种类)，种类是课文所在小节的标题、例句或题目
         for m in re.finditer(r"\\begin\{krtext\}(\[.*?\])?(.*?)\\end\{krtext\}", s, re.S):
             title = [a[-1] for a, i, _ in command(s, r"sect(?:\[\w+\])?", 1) if i < m.start()]

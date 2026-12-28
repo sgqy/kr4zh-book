@@ -79,7 +79,7 @@ def main():
         words = [w for w in words if [w["册"], w["课"]] == sys.argv[1:3]]
     bad, missing, other, above = 0, [], [], []
     for w in words:
-        ours = readings(w["发音"]) or {w["谚文"]}
+        ours = readings(w["发音"]) or {w["谚文"].strip("-")}  # 词缀写作 -론、맨-
         for r in ours if w["词源"] != "外" else ():
             for problem in leftover(r):
                 bad += 1
@@ -89,7 +89,7 @@ def main():
             same = bool((glosses(w["日语"]) | glosses(w["假名"])) & glosses(e["ja"]))
             if same:
                 near.append(e)
-            theirs = readings(FIXED.get(e["word"], e["pron"])) or {neutral(e["word"]) if e["kind"] == "外" else e["word"]}
+            theirs = readings(FIXED.get(e["word"], e["pron"])) or {neutral(e["word"]) if e["kind"] == "外" else e["word"].strip("-")}
             diff = {}
             origin, kind = (ORIGINS[e["word"]], "汉") if e["word"] in ORIGINS else (e["origin"], e["kind"])
             if e["word"] in NATIVE:

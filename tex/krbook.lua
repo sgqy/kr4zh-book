@@ -95,6 +95,20 @@ luatexbase.add_to_callback("luaotfload.patch_font", function(f)
   end
 end, "krbook.halfwidth")
 
+-- 谚文只在空格处换行。一长串名词中间只有间隔号时，也可以在间隔号后面换行；“3·1운동”“초·중등”不拆
+luatexbase.add_to_callback("pre_linebreak_filter", function(head)
+  local glyph = node.id("glyph")
+  local function hangul(n) return n and n.id == glyph and n.char >= 0xAC00 and n.char <= 0xD7A3 end
+  for n in node.traverse_id(glyph, head) do
+    if n.char == 0xB7 and hangul(n.next) and hangul(n.prev) and hangul(n.prev.prev) then
+      local p = node.new("penalty")
+      p.penalty = 50
+      node.insert_after(head, n, p)
+    end
+  end
+  return true
+end, "krbook.middot", 1)
+
 -- ---------- 颜色 ----------
 M.colors = {}
 local function pdfcolor(name, stroke)
@@ -239,13 +253,23 @@ function M.lex()
   return lexicon
 end
 
--- 边栏生词：谚文、汉字、实际发音（和拼写不同才写）、中文、日语
+-- 查一个词。有同形词时写明汉字：구호=救護，没有汉字的写 자국=
+local function find(word)
+  local w, han = word:match("^(.-)=(.*)$")
+  if not w then return M.lex()[word] end
+  for _, r in ipairs(M.lex()) do
+    if r["谚文"] == w and r["汉字"] == han then return r end
+  end
+end
+
+-- 边栏生词：谚文、汉字、实际发音（和拼写不同才写）、中文、日语。第三册看汉字就懂的词，只印谚文、汉字和发音
 function M.gloss(word)
-  local r = M.lex()[word]
+  local r = find(word)
   if not r then tex.error("词库里没有：" .. word) return end
   local han = r["汉字"] ~= "" and ("\\,\\krhan{" .. r["汉字"] .. "}") or ""
   local pron = r["发音"] ~= "" and ("\\penalty0\\krpron{" .. r["发音"]:match("^[^/]+") .. "}") or "" -- 有两种读音时用第一种
-  tex.sprint(string.format("\\krglossline{\\ko{%s}%s%s}{%s}{%s}", r["谚文"], han, pron, r["中文"], r["日语"]))
+  local plain = M.vol == 3 and (r["分组"] == "A" or r["中文"] == "")
+  tex.sprint(string.format("\\krglossline{\\ko{%s}%s%s}{%s}{%s}", r["谚文"], han, pron, plain and "" or r["中文"], plain and "" or r["日语"]))
 end
 
 -- 词表的一格
@@ -1200,7 +1224,7 @@ end
 function M.index.h()
   local by, t = {}, {}
   for _, r in ipairs(M.lex()) do
-    local h, k = chars(r["汉字"]), chars(r["谚文"])
+    local h, k = chars(r["汉字"]), chars((r["谚文"]:gsub("^%-", ""))) -- 词缀写作 -법，对字的时候去掉连字符
     for i, c in ipairs(h) do
       if k[i] and han(utf8.codepoint(c)) then
         local id = k[i] .. c
