@@ -35,9 +35,10 @@ PARTICLE_LIKE = {"들", "씩", "쯤"}  # 分词器当后缀，语法表当助词
 NUMERAL = re.compile("[영일이삼사오육칠팔구십백천만억]{2,}")  # 汉字数词怎么拼第 1 册第 7 课教过，오천、이만 不单独查
 NATIVE = re.compile("(열|스물|서른|마흔|쉰|예순|일흔|여든|아흔)(하나|한|둘|두|셋|세|넷|네|다섯|여섯|일곱|여덟|아홉)")  # 固有数词，第 10 课
 kiwi = Kiwi()
-for name in ("웨이", "라니", "오스틴", "로베르토", "시엔", "미류", "헐리", "한빛식품", "이언 탄", "튼튼치과", "민서", "태섭", "아니타", "심베그위레", "마스터카드", "유니온페이", "햇빛아파트", "안미혜", "이정은", "탐보라산", "워드", "조니 온리", "마블코믹스", "미스터 김", "한빛구민회관", "조이립", "변존서", "왕린", "민재", "만돌이", "유피미아", "유피미아 앨런", "찹", "엌", "초·중등"):  # 分词器不认得的人名和公司名
+for name in ("웨이", "라니", "오스틴", "로베르토", "시엔", "미류", "헐리", "한빛식품", "이언 탄", "튼튼치과", "민서", "태섭", "아니타", "심베그위레", "마스터카드", "유니온페이", "햇빛아파트", "안미혜", "이정은", "탐보라산", "워드", "조니 온리", "마블코믹스", "미스터 김", "한빛구민회관", "조이립", "변존서", "왕린", "민재", "만돌이", "유피미아", "유피미아 앨런", "찹", "엌", "초·중등", "점순", "창남", "안창남", "한창남", "최현애", "한강현", "몽견초", "김 첨지", "대림"):  # 分词器不认得的人名和公司名
     kiwi.add_user_word(name, "NNP")
 kiwi.add_user_word("보고서", "NNG")  # 分词器有时拆成 보 + 고서
+kiwi.add_user_word("너털거리", "VV")
 for form, stem in (("계세요", "계시"), ("드세요", "드시")):  # 分词器常拆成 계세 + 요、드세다
     kiwi.add_pre_analyzed_word(form, [(stem, "VV"), ("어요", "EF")], 3)
 
@@ -225,6 +226,9 @@ class Lesson:
 CJK = re.compile("[\u4e00-\u9fff\uf900-\ufaff]")
 BARE = {"씨", "수", "안녕", "도", "모"}  # 씨 太常见；안녕하세요 是整句学的；수 是 -(으)ㄹ 수 있다 的 수，不是数字；도 多半是助词，也有掷柶的 도；모 是掷柶的 모
 
+# 这一课用表格讲的老词和方言，不用再加旁注
+TABLED = {(2, 14): {"유", "노", "당께", "똑", "느", "누", "대강이", "면두", "덩저리", "등어리", "바른손", "동리", "거지반", "거진", "고만", "인제", "떼루", "고놈", "고렇다", "요렇다", "고", "이담부텀", "바짝", "루", "디", "라구", "부텀", "니", "가쿠"}}
+
 
 def flatten(s, i, end, ruby=False):
     """去掉标记，逐字给出 (字, 在源文件里的位置, 上面有没有汉字)"""
@@ -342,7 +346,7 @@ def check(path, pats, lexicon, db, phrases, spell):
             piece = s[a:b]
             inside.append((a, b))
             eojeol = s[s.rfind(" ", 0, a) + 1:(s + " ").find(" ", b)].strip(".,?!‘’“”")
-            noted = piece in known | new or any(n in eojeol for n in text.notes if len(n) > 1) or any(  # 제 是 저 加 의，词库里单列一个词
+            noted = piece in known | new or piece in TABLED.get(here, ()) or any(n in eojeol for n in text.notes if len(n) > 1) or any(  # 제 是 저 加 의，词库里单列一个词
                 x[0] in v for x in ms if x[3] >= a and x[4] <= b and x[1] in "EJ" for v in text.forms)
             if form:
                 used.setdefault(form, at)
@@ -356,7 +360,7 @@ def check(path, pats, lexicon, db, phrases, spell):
                 continue
             whole = "".join(x[0] for x in part) + ("다" if part[-1][1] == "V" else "")
             for w in [whole] if whole in known | new | text.notes else [x[0] + ("다" if x[1] == "V" else "") for x in part]:
-                if NUMERAL.fullmatch(w) and here >= (1, 7) or NATIVE.fullmatch(w) and here >= (1, 10) or w in PARTICLE_LIKE:
+                if w in TABLED.get(here, ()) or NUMERAL.fullmatch(w) and here >= (1, 7) or NATIVE.fullmatch(w) and here >= (1, 10) or w in PARTICLE_LIKE:
                     continue
                 forms = {w, re.sub("(하|되|받|시키|당하)다$", "", w), re.sub("([떻렇])게$", r"\1다", w), re.sub("(?<=..)님$", "", w)} | parts_of(w)
                 count = rate.setdefault(kind, [0, 0])
@@ -408,6 +412,7 @@ def main():
     files = [os.path.abspath(f) for f in sys.argv[1:]] or sorted(glob.glob(os.path.join(ROOT, "vol*", "[lut][0-9]*.tex")))
     if not os.path.exists(os.path.join(ROOT, "ref", "lex.db")):
         print("没有 ref/lex.db，不分等级。建库：python tools/build_lexdb.py")
+    patterns()  # 先在主进程里查语法表的短例：子进程里 sys.exit，进程池会一直等下去
     bad = 0
     # 每个文件用一个新进程：旁注里的词会加进分词器，不能带到下一个文件
     with multiprocessing.Pool(min(4, len(files), os.cpu_count() or 1), maxtasksperchild=1) as pool:
