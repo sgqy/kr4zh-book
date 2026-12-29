@@ -49,20 +49,20 @@ beginfig(1);
   zones(W, H, 1);
   % 裁切标记，画在出血外面
   pickup pencircle scaled .4;
-  for x = 0, W: for y = -B-9mm, H+B+1mm: draw (x,y)--(x,y+8mm); endfor endfor
-  for y = 0, H: for x = -B-9mm, W+B+1mm: draw (x,y)--(x+8mm,y); endfor endfor
+  for x = 0, W: for y = -B-6mm, H+B+1mm: draw (x,y)--(x,y+5mm); endfor endfor
+  for y = 0, H: for x = -B-6mm, W+B+1mm: draw (x,y)--(x+5mm,y); endfor endfor
   % 版心：正文栏和边栏
   for x = (L,L+C), (L+C+G,L+C+G+M):
     draw (xpart x,F)--(ypart x,F)--(ypart x,H-T)--(xpart x,H-T)--cycle dashed withdots scaled .5 withpen pencircle scaled .7 withcolor \mpcolor{krslate}; endfor
   % 尺寸线
   span((0,19mm),(L,19mm)); span((L,19mm),(L+C,19mm)); span((L+C,19mm),(L+C+G,19mm)); span((L+C+G,19mm),(L+C+G+M,19mm)); span((L+C+G+M,19mm),(W,19mm));
-  numeric X; X := W-O+1.2mm; span((X,0),(X,F)); span((X,F),(X,H-T)); span((X,H-T),(X,H));
+  numeric X; X := W-O+.8mm; span((X,0),(X,F)); span((X,F),(X,H-T)); span((X,H-T),(X,H));
   % 尺子
   pickup pencircle scaled .5; draw (41mm,-14mm)--(141mm,-14mm);
   for i = 0 upto 100: draw ((41+i)*mm,-14mm)--((41+i)*mm,if i mod 10 = 0: -11mm elseif i mod 5 = 0: -12mm else: -12.8mm fi); endfor
   % 尺寸写在线的上面，竖的写在右边
-  label.top(btex \note 订口 \mm{\inner} etex, (L/2,19mm)); label.top(btex \note 正文栏 \mm{\columnw} etex, (L+C/2,19mm)); label.top(btex \note \mm{\krmarginsep} etex, (L+C+G/2,19mm));
-  label.top(btex \note 边栏 \mm{\krmarginw} etex, (L+C+G+M/2,19mm)); label.top(btex \note 切口 \mm{\outer} etex, (W-O/2-1.7mm,19mm));
+  label.top(btex \note 订口 \mm{\inner} etex, ((S+L)/2,19mm)); label.top(btex \note 正文栏 \mm{\columnw} etex, (L+C/2,19mm)); label.top(btex \note \mm{\krmarginsep} etex, (L+C+G/2,19mm));
+  label.top(btex \note 边栏 \mm{\krmarginw} etex, (L+C+G+M/2,19mm)); label.top(btex \note 切口 \mm{\outer} etex, (W-O/2-2mm,19mm));
   label.rt(btex \note 地脚 \mm{\foot} etex rotated 90, (X,F/2)); label.rt(btex \note 版心 \mm{\columnh} etex rotated 90, (X,(F+H-T)/2)); label.rt(btex \note 天头 \mm{\head} etex rotated 90, (X,H-T/2-1.2mm));
   setbounds currentpicture to (0,0)--(W,0)--(W,H)--(0,H)--cycle;
 endfig;
@@ -96,13 +96,13 @@ endfig;
       订口，靠书脊的一边 & \ja{ノド} & \mm{\inner} mm\\
       切口，翻书的一边 & \ja{小口} & \mm{\outer} mm\\
       天头、地脚 & \ja{天、地} & \mm{\head} mm、\mm{\foot} mm\\
-      裁切标记 & \ja{トンボ} & 页面上没有\\
+      裁切标记 & \ja{トンボ} & 本页有，书里没有\\
     \end{krtab}
     三册和附册的印刷版，每一页都是这个尺寸。这里画的是右页，左页左右对调。
 
-    书里没有印到纸边的图，出血部分是空白的。离裁切线最近的是页眉，有 12 mm，裁偏一点也切不到字。
+    书里没有印到纸边的图，出血部分是空白的。离裁切线最近的是页眉，也有 12~mm 以上，裁偏一点切不到字。
 
-    \ja{製本直送}下单时会问有没有\ja{塗り足し}，请选\ja{「塗り足しあり」}。他们不收带裁切标记的文件，所以裁切的位置只写在 PDF 里，单位是点：
+    \ja{製本直送}下单时会问有没有\ja{塗り足し}，请选\ja{「塗り足しあり」}。他们要求文件里不带裁切标记，所以裁切的位置只写在 PDF 里，单位是点：
     \begin{krtab}{LLL}{PDF 里的框 & 左、下、右、上 & 是哪一条线}
       MediaBox、BleedBox & \directlua{tex.sprint((krbook.boxes()))} & 页面的边\\
       TrimBox & \directlua{tex.sprint((select(2, krbook.boxes())))} & 裁切线\\
@@ -131,10 +131,11 @@ beginfig(3);
   numeric X; X := -K*B-3mm;
   span((X,-K*B),(X,0)); span((X,0),(X,K*H)); span((X,K*H),(X,K*(H+B)));
   label.lft(btex \note \mm{\krbleed} etex, (X-.8mm,-K*B/2)); label.lft(btex \note \mm{\paperheight} etex, (X,K*H/2)); label.lft(btex \note \mm{\krbleed} etex, (X-.8mm,K*(H+B/2)));
-  label(btex \body\shortstack{\textbf{封底}\\\ja{裏表紙}} etex, (K*P/2,K*H/2)); label(btex \body\shortstack{\textbf{封面}\\\ja{表紙}} etex, (K*(W-P/2),K*H/2)); label(btex \body\shortstack{\textbf{书}\\\textbf{脊}} etex, (K*W/2,K*H/2));
+  label(btex \body\shortstack{\textbf{封底}\\\ja{裏表紙（表4）}} etex, (K*P/2,K*H/2)); label(btex \body\shortstack{\textbf{封面}\\\ja{表表紙（表1）}} etex, (K*(W-P/2),K*H/2)); label(btex \body\shortstack{\textbf{书}\\\textbf{脊}} etex, (K*W/2,K*H/2));
   setbounds currentpicture to (0,0)--(K*W,0)--(K*W,K*H)--(0,K*H)--cycle;
 endfig;
 \end{mplibcode}}
+  \at{168,184}{\note\shortstack[l]{图是第一册的，\\缩小到 33\%}}
   \block{14,179}{182mm}{\body\parskip1.2mm\fullw182mm\relax
     \begin{krtab}{LL}{算什么 & 怎么算，单位 mm}
       书脊 & 页数 × \directlua{tex.sprint(krbook.leaf)} + 封面纸的厚度 \directlua{tex.sprint(krbook.board)} × 2\\
@@ -152,8 +153,8 @@ endfig;
             k.name, k.from, k.to, k.pages, k.spine, cw, h, cw + 2 * b, h + 2 * b, px(cw + 2 * b), px(h + 2 * b)))
         end}
     \end{krtab}
-    每页 \directlua{tex.sprint(krbook.leaf)} mm 是上質 70K 的厚度，80 g 左右的胶版纸也差不多。换了纸，请用印刷店给的厚度重算。书脊上的字两边各空 1.5 mm，免得装订时转到封面上去。\ja{製本直送}的封面要交 JPG，也不要裁切标记。}
-  \at{14,82}{\body\textbf{书脊的实际宽度}\quad 书芯印好以后，拿来和这里比一比。差得多，就按实际的厚度改封面。}
+    每页 \directlua{tex.sprint(krbook.leaf)} mm 是上質 70K 的厚度，80 g 左右的胶版纸也差不多。换了纸，请用印刷店给的厚度重算。书脊上的字两边各空 1.5 mm，免得装订时转到封面上去。\ja{製本直送}的封面要交 JPG 或 PNG，也不要裁切标记。}
+  \at{14,82}{\body\textbf{书脊的实际宽度}\quad 第一本印好以后，把书脊放到这里比一比。差得多，下次就按实际的厚度改封面。}
   \directlua{
     local x = 14
     for _, k in ipairs(books) do

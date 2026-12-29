@@ -9,14 +9,21 @@
 
 ## 下载
 
-| | 里面有什么 | 页数 | 屏幕版 | 印刷版 |
-|---|---|---:|---|---|
-| 第一册 | 前言、凡例、30 课、四次阶段测试 | 308 | [PDF](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-vol1.pdf) | [PDF](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-vol1.pdf) |
-| 第二册 | 14 个单元、阶段测试、模拟考试 | 560 | [PDF](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-vol2.pdf) | [上](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-vol2a.pdf)、[下](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-vol2b.pdf) |
-| 第三册 | 14 个单元、阶段测试、模拟考试 | 583 | [PDF](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-vol3.pdf) | [上](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-vol3a.pdf)、[下](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-vol3b.pdf) |
-| 附册 | 听力原文、测试答案、网上延伸；语法、词汇、汉字三种索引；材料出处；怎么校对、怎么印 | 207 | [PDF](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-appendix.pdf) | [PDF](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-appendix.pdf) |
+| | 给谁用 | 里面有什么 |
+|---|---|---|
+| [屏幕版，RGB](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-screen-rgb.tar.zst) | 在屏幕上看，或者用家里的打印机印 | 三册和附册，共四个 PDF |
+| [印刷版，CMYK](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-cmyk.tar.zst) | 交给印刷厂 | 每页四边各带 3 mm 出血。第二、三册太厚，各分成上、下两本，连附册共六个 PDF。另有两页印刷参考页，画出裁切线，列出每本书的封面和书脊尺寸 |
 
-在屏幕上看，或者用家里的打印机印，请用屏幕版。印刷版交给印刷厂：CMYK 颜色，四边各带 3 mm 出血，第二、三册太厚，各分成上、下两本。裁切线画在[印刷参考页](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-guide.pdf)里，每本书的封面和书脊尺寸也在那里。
+两个都是 `.tar.zst` 压缩包。Windows 11 的资源管理器可以直接打开；macOS 和 Linux 先装好 zstd，再运行 `tar -xf 文件名`。
+
+| 哪一本 | 内容 | 页数 |
+|---|---|---:|
+| 第一册 | 前言、凡例、30 课、四次阶段测试 | 308 |
+| 第二册 | 14 个单元、阶段测试、模拟考试 | 560 |
+| 第三册 | 14 个单元、阶段测试、模拟考试 | 583 |
+| 附册 | 听力原文、测试答案、网上延伸；语法、词汇、汉字三种索引；材料出处；怎么校对、怎么印 | 207 |
+
+第三册和附册的印刷版在最后多一页空白，因为胶装的页数要是偶数。
 
 三册一共选了 603 篇阅读，其中 141 篇自编，其余都是公开的文本。
 
@@ -41,7 +48,7 @@ docker build -t kr4zh-book docker
 ./build.sh vol1/l12.tex
 ```
 
-PDF 分别在 `build/vol1/vol1.pdf` 和 `build/vol1-l12/vol1-l12.pdf`。在命令后面加 `print`，得到印刷版。
+PDF 分别在 `build/vol1/vol1.pdf` 和 `build/vol1-l12/vol1-l12.pdf`。在命令后面加 `print`，得到印刷版，第一册的在 `build/vol1-print/`。
 
 镜像 216 MB，只支持 x86-64。第一次编译要建字体缓存，多花 1～3 min，以后一课约 19 s，整册不到 1 min。编译时占 4～6 GB 内存。
 
