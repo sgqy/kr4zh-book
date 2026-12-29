@@ -1,4 +1,5 @@
-# 每次推送都从头验证：镜像能构建，三册和每一课都能编出来，版面和内容检查通过。
+# 每次推送都从头验证：镜像能构建，三册、附册和每一课都能编出来，版面和内容检查通过。
+# 全部通过以后，把屏幕版和印刷版各打成一个 .tar.zst，存成产物 release。发布时由 release.yml 取用，不再重编。
 name: 编译和检查
 on:
   push:
@@ -9,22 +10,36 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
+  # 镜像只在 docker/ 有改动时重建，免得每次都去 TeX Live 存档站下载
+  image:
+    name: 镜像
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      # 镜像只在 docker/ 有改动时重建，免得每次都去 TeX Live 存档站下载
       - uses: actions/cache@v6
         id: image
         with:
           path: image.tar
           key: tex-${{ hashFiles('docker/**') }}
+          lookup-only: true
       - name: 构建镜像
         if: steps.image.outputs.cache-hit != 'true'
         run: docker build --progress plain -t kr4zh-book docker && docker save kr4zh-book -o image.tar
+
+  check:
+    name: 内容检查和自测
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: image.tar
+          key: tex-${{ hashFiles('docker/**') }}
+          fail-on-cache-miss: true
       - name: 载入镜像
-        if: steps.image.outputs.cache-hit == 'true'
         run: docker load -i image.tar
       - name: 镜像大小
         run: docker image ls kr4zh-book && docker run --rm --entrypoint sh kr4zh-book -c 'du -sh /usr/local/texlive /usr/local/share/fonts'
@@ -36,16 +51,63 @@ jobs:
           python3 tools/check_colors.py || rc=1
           pipx run tools/check_text.py || rc=1
           exit $rc
-      - name: 编译三册、附册和每一课
+      # 自测会同时编几份。先单独编一份，把字体缓存建好，免得几份抢着建
+      - name: 检查程序的自测
+        run: ./build.sh tests/layout-good.tex && tests/run.sh
+
+  build:
+    name: 编译 ${{ matrix.book }}
+    needs: image
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { book: vol1, files: "vol1/[lt]*.tex" }
+          - { book: vol2, files: "vol2/[tu]*.tex" }
+          - { book: vol3, files: "vol3/[tu]*.tex" }
+          - { book: appendix, files: appendix/bleed.tex }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: image.tar
+          key: tex-${{ hashFiles('docker/**') }}
+          fail-on-cache-miss: true
+      - name: 载入镜像
+        run: docker load -i image.tar
+      - name: 编整册的屏幕版和印刷版，再编每一课
         run: |
           rc=0
-          for f in vol*/*.tex appendix/book.tex appendix/bleed.tex; do echo "== $f"; ./build.sh "$f" || rc=1; done
+          one() { echo "== $*"; ./build.sh "$@" || rc=1; }
+          one ${{ matrix.book }}
+          one ${{ matrix.book }} print
+          for f in ${{ matrix.files }}; do one "$f"; done
           exit $rc
-      - name: 检查程序的自测
-        run: tests/run.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: pdf
+          name: pdf-${{ matrix.book }}
           path: build/*/*.pdf
           retention-days: 14
+
+  pack:
+    name: 打包
+    needs: [check, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pdf-*
+          path: build
+          merge-multiple: true
+      - name: 核对每一页，打成两个压缩包
+        run: pipx run tools/release.py && sha256sum build/release/*.tar.zst
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: build/release/*.tar.zst
+          compression-level: 0

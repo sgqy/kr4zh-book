@@ -1,0 +1,50 @@
+# 推送 v 开头的标签就发布。不重新编译，取同一个提交在“编译和检查”里打好的两个压缩包。
+name: 发布
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write # 建发布页
+  actions: read # 找构建，取产物
+  checks: read # gh run watch 要用
+jobs:
+  release:
+    name: 发布
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: 核对版本号
+        run: |
+          if ! grep -qF "\\krversion{${GITHUB_REF_NAME#v}}" tex/krbook.cls; then
+            echo "::error::标签 $GITHUB_REF_NAME 和 tex/krbook.cls 里的 \\krversion 对不上"
+            exit 1
+          fi
+      # 只认推送和手动运行的构建。拉取请求的构建里可能有还没审过的改动
+      - name: 等这个提交的构建通过
+        id: build
+        run: |
+          run=$(gh run list --workflow build.yml --commit "$GITHUB_SHA" --json databaseId,event,conclusion \
+            --jq 'map(select(.event != "pull_request" and (.conclusion == "success" or .conclusion == "")))[0].databaseId // empty')
+          if [ -z "$run" ]; then
+            echo "::error::这个提交没有通过的构建。请对标签 $GITHUB_REF_NAME 手动运行“编译和检查”，通过以后重跑这个任务"
+            exit 1
+          fi
+          echo "用这次构建的产物：$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+          if ! gh run watch "$run" --exit-status --interval 30 > /dev/null; then
+            echo "::error::这次构建没有通过"
+            exit 1
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          run-id: ${{ steps.build.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: 建发布页
+        run: |
+          sha256sum ./*.tar.zst
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "韩语DLC $GITHUB_REF_NAME" --notes-file .github/release-notes.md \
+            "kr4zh-screen-rgb.tar.zst#屏幕版，RGB" "kr4zh-print-cmyk.tar.zst#印刷版，CMYK"
