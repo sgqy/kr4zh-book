@@ -4,7 +4,7 @@ name: 编译和检查
 on:
   push:
     branches: [main]
-    paths: [build.sh, "appendix/**", "data/**", "docker/**", "front/**", "tests/**", "tex/**", "tools/**", "vol*/**", ".github/workflows/build.yml"]
+    paths: [build.sh, "appendix/**", "data/**", "docker/**", "front/**", "print/**", "tests/**", "tex/**", "tools/**", "vol*/**", ".github/workflows/build.yml"]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -65,7 +65,7 @@ jobs:
           - { book: vol1, files: "vol1/[lt]*.tex" }
           - { book: vol2, files: "vol2/[tu]*.tex" }
           - { book: vol3, files: "vol3/[tu]*.tex" }
-          - { book: appendix, files: appendix/bleed.tex }
+          - { book: appendix, files: "print/guide-*.tex print/cover.tex" } # 参考页和封面页数少，和附册一起编
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -77,7 +77,7 @@ jobs:
           fail-on-cache-miss: true
       - name: 载入镜像
         run: docker load -i image.tar
-      - name: 编整册的屏幕版和印刷版，再编每一课
+      - name: 编整册的屏幕版和印刷版，再编每一课、每一份
         run: |
           rc=0
           one() { echo "== $*"; ./build.sh "$@" || rc=1; }
@@ -104,6 +104,8 @@ jobs:
           pattern: pdf-*
           path: build
           merge-multiple: true
+      - name: 装 Ghostscript，封面转 JPG 要用
+        run: sudo apt-get update -q -o Acquire::Retries=3 && sudo apt-get install -y -q -o Acquire::Retries=3 --no-install-recommends ghostscript
       - name: 核对每一页，打成两个压缩包
         run: pipx run tools/release.py && sha256sum build/release/*.tar.zst
       - uses: actions/upload-artifact@v7

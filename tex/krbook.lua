@@ -1077,30 +1077,34 @@ function M.boxes()
 end
 
 -- 装成一本一本的书。volumes.tsv 的“上本”是上本的页数，空着就不分。
--- 书脊 = 页数 × 每页的厚度 + 两层封面纸，单位 mm。上質 70K 或 80 g 左右的胶版纸，每页 0.05；封面纸按 0.2 算
-M.leaf, M.board = 0.05, 0.2
-function M.books()
+-- 书脊 = 页数 ÷ 2 × 每张纸的厚度 + 两层封面纸和胶的厚度，单位 mm。书脊宽度跟着纸走，封面按这两种纸各做一套：
+-- 0.10 是 80 g 左右的胶版纸和日本的上質 70K；0.12 是 100 g 左右的胶版纸和製本直送的大多数书籍用纸，加 0.5 照製本直送网页上的算法
+M.papers = { { sheet = 0.10, extra = 0.4 }, { sheet = 0.12, extra = 0.5 } }
+local FILES = { ["1"] = "vol1", ["2"] = "vol2", ["3"] = "vol3", ["0"] = "appendix" }
+function M.books(paper)
   local list = {}
+  paper = M.papers[paper or 1]
   for _, v in ipairs(M.tsv("volumes.tsv")) do
     local total, half = tonumber(v["页数"]), tonumber(v["上本"])
     total = total + total % 2
-    local function add(name, from, to)
+    local function add(part, letter, from, to)
       local n = to - from + 1
-      list[#list + 1] = { name = v["册名"] .. name, from = from, to = to, pages = n, spine = n * M.leaf + 2 * M.board }
+      list[#list + 1] = { vol = v["册"], book = v["册名"], part = part, name = v["册名"] .. part, file = FILES[v["册"]] .. letter,
+        from = from, pages = n, spine = math.floor((n / 2 * paper.sheet + paper.extra) * 10 + 0.5) / 10 }
     end
     if half then
-      add("上", 1, half)
-      add("下", half + 1, total)
+      add("上", "a", 1, half)
+      add("下", "b", half + 1, total)
     else
-      add("", 1, total)
+      add("", "", 1, total)
     end
   end
   return list
 end
-function M.bindrows()
-  for _, b in ipairs(M.books()) do
-    tex.sprint(string.format("%s&%d～%d&%d&%.1f\\\\", b.name, b.from, b.to, b.pages, b.spine))
-  end
+function M.halves()
+  local t = {}
+  for _, b in ipairs(M.books()) do if b.part == "下" then t[#t + 1] = b.book .. " PDF 的第 " .. b.from .. " 页" end end
+  tex.sprint(table.concat(t, "、"))
 end
 
 -- 数据表里符合条件的行数。cond 写成“列=值,列=值”，“列=”是这一列空着；cond 空着就数全部

@@ -1,5 +1,7 @@
 # 韩语DLC
 
+![六本书的封面：第一册，第二册上、下，第三册上、下，附册](docs/covers.png)
+
 写给懂日语的中文读者的韩语教材。中文和日语是你已经装好的本体，韩语是扩展包。
 
 全套三册，从谚文字母学到 TOPIK 6 级。另有一本附册，放听力原文、测试答案、三册合用的索引、材料出处和编写说明。开本 B5，按书籍的双面格式排，可以自己印。
@@ -12,7 +14,7 @@
 | | 给谁用 | 里面有什么 |
 |---|---|---|
 | [屏幕版，RGB](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-screen-rgb.tar.zst) | 在屏幕上看，或者用家里的打印机印 | 三册和附册，共四个 PDF |
-| [印刷版，CMYK](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-cmyk.tar.zst) | 交给印刷厂 | 每页四边各带 3 mm 出血。第二、三册太厚，各分成上、下两本，连附册共六个 PDF。另有两页印刷参考页，画出裁切线，列出每本书的封面和书脊尺寸 |
+| [印刷版，CMYK](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-cmyk.tar.zst) | 交给印刷厂 | 每页四边各带 3 mm 出血。第二、三册太厚，各分成上、下两本，连附册共六本。从 v1.1 起，每本都有封面，给印刷厂看的参考页有中文、日文各一份：画出裁切线，列出每本书的书脊尺寸 |
 
 两个都是 `.tar.zst` 压缩包。Windows 11 的资源管理器可以直接打开；macOS 和 Linux 先装好 zstd，再运行 `tar -xf 文件名`。
 

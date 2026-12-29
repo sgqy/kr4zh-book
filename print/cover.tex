@@ -1,0 +1,152 @@
+% 六本书的封面：封底、书脊和封面连成一张图，四边带出血。固定用印刷的颜色。单独编：./build.sh print/cover.tex
+% 一共 12 页：前六页配每张 0.10 mm 的纸，后六页配每张 0.12 mm 的纸，只有书脊的宽度不同，见 krbook.lua 的 M.papers。
+% 换了别的纸，改那里的厚度再编一遍。底色绕过书脊连着，书脊和实际厚度差一点也看不出来
+\documentclass[print]{krbook}
+\krvolume{0}
+\directlua{krbook.free = true
+  krbook.title = function() return "韩语DLC 封面" end
+  krbook.hanja = "all"}
+\newcommand\at[3][bl]{\put(#2){\makebox(0,0)[#1]{#3}}}
+\newcommand\block[3]{\put(#1){\parbox[t]{#2}{#3}}}
+\newcommand\inmm[1]{\directlua{tex.sprint(string.format("\csstring\%.4f", \number\dimexpr#1\relax / tex.sp("1mm")))}}
+\newcommand\hei[2]{\sffamily\gtfamily\fontsize{#1pt}{#2pt}\selectfont} % 黑体，字号和行距
+\newjfontfamily\jahei{Noto Sans CJK JP}[JFM=ujis]
+% 例句的字大，注音跟着放大，颜色用底色上看得清的那一种
+\renewcommand\krcell[2]{\leavevmode\setbox0\hbox{#1}\setbox2\hbox{{\fontsize{12.5pt}{12.5pt}\kosans\selectfont\color{\soft}#2}}%
+  \hbox to\wd0{\rlap{\raise1.06em\hbox to\wd0{\hss\box2\hss}}\box0}}
+
+% ---------- 图形 ----------
+\everymplib{defaultcolormodel := 3; numeric black, white; black := 0; white := 1;
+  numeric t; t := .115; % 笔画的粗细，以字高为 1
+  def bar(expr a, b, c, d) = (a,b)--(c,b)--(c,d)--(a,d)--cycle enddef;
+  def ring(expr c, r) = (fullcircle scaled 2r shifted c)--(reverse fullcircle scaled (2r-2t) shifted c)--cycle enddef;
+  % 四个字：1 한、2 국、3 어、4 부。高 1，宽 1.15，左下角是原点。con 是辅音的颜色，vow 是元音的，xf 是变换
+  def syl(expr n)(text con)(text vow)(text xf) =
+    if n = 1:
+      fill bar(.24,1-t,.48,1) xf withcolor con; fill bar(.02,.725,.70,.725+t) xf withcolor con; fill ring((.36,.475),.20) xf withcolor con;
+      fill ((.82,.27)--(.82+t,.27)--(.82+t,.58)--(1.15,.58)--(1.15,.58+t)--(.82+t,.58+t)--(.82+t,1)--(.82,1)--cycle) xf withcolor vow;
+      fill ((.12,0)--(1.07,0)--(1.07,t)--(.12+t,t)--(.12+t,.225)--(.12,.225)--cycle) xf withcolor con;
+    elseif n = 2:
+      fill ((.14,1)--(1,1)--(1,.68)--(1-t,.68)--(1-t,1-t)--(.14,1-t)--cycle) xf withcolor con;
+      fill ((0,.51)--(.575-t/2,.51)--(.575-t/2,.365)--(.575+t/2,.365)--(.575+t/2,.51)--(1.15,.51)--(1.15,.51+t)--(0,.51+t)--cycle) xf withcolor vow;
+      fill ((.14,.315)--(1,.315)--(1,0)--(1-t,0)--(1-t,.315-t)--(.14,.315-t)--cycle) xf withcolor con;
+    elseif n = 3:
+      fill ring((.40,.5),.37) xf withcolor con;
+      fill ((1,0)--(1+t,0)--(1+t,1)--(1,1)--(1,.5+t/2)--(.83,.5+t/2)--(.83,.5-t/2)--(1,.5-t/2)--cycle) xf withcolor vow;
+    else:
+      fill ((.14,1)--(.14,.47)--(1,.47)--(1,.81)--(.14+t,.81)--(.14+t,.81-t)--(1-t,.81-t)--(1-t,.47+t)--(.14+t,.47+t)--(.14+t,1)--cycle) xf withcolor con;
+      fill bar(1-t,.81-.001,1,1) xf withcolor con;
+      fill ((0,.30)--(.575-t/2,.30)--(.575-t/2,0)--(.575+t/2,0)--(.575+t/2,.30)--(1.15,.30)--(1.15,.30+t)--(0,.30+t)--cycle) xf withcolor vow;
+    fi enddef;}
+% 仓库网址的二维码，版本 3，纠错级别 M。一个数是一行，29 位，从上往下
+\directlua{
+  local rows = "1fd2307f 104bd141 175e7b5d 1744495d 1743e45d 10552d41 1fd5557f 000c7700 1467d325 0521cbe3 15d2267d 1abfa698 06e59261 00a33763 1adde6f1 072f7360 0853d5c1 0231f667 1ddc2a19 06aab150 1d5891fa 00153d1d 1fddf551 10446311 1743f3fb 174a7b9d 17592c93 104a5138 1fda1519"
+  function qrcode() % 同一行里连着的黑块合成一条，免得接缝处露白
+    local y = 29
+    for row in rows:gmatch("\csstring\%x+") do
+      local bits, x = tonumber(row, 16), 0
+      y = y - 1
+      while x < 29 do
+        local n = 0
+        while x + n < 29 and (bits >> (28 - x - n)) & 1 == 1 do n = n + 1 end
+        if n > 0 then tex.sprint(string.format("fill bar(\csstring\%d,\csstring\%d,\csstring\%d,\csstring\%.2f) scaled q shifted o;", x, y, x + n, y + 1.02)) end
+        x = x + n + 1
+      end
+    end
+  end}
+
+% ---------- 一张封面 ----------
+\newdimen\spine \newdimen\wide \newdimen\front
+\newcommand\book[1]{\directlua{tex.sprint(-2, tostring(book.#1))}}
+\newcommand\stack[1]{\directlua{local s = {} for _, c in utf8.codes("#1") do s[\csstring\#s + 1] = utf8.char(c) end tex.sprint(table.concat(s, "\string\\\string\\"))}} % 竖着排
+\newcommand\tag[4]{{\fboxsep0pt\colorbox{#1}{\vrule width0pt #4\hskip#3\color{#2}DLC\hskip#3}}}
+% #1 第几本 #2 哪个字 #3 汉字 #4 颜色 #5 底色：深、浅 #6 标题 #7 这一本讲什么 #8 例句 #9 例句的日语和中文。例句用 \from{出处} 开头
+\newcommand\cover[9]{\directlua{book = books[#1] tex.dimen.spine = tex.sp(book.spine .. "mm")
+    local n = tonumber(book.vol) lo, hi = 2 * n - 1, 2 * n % 学到 TOPIK 几级：一册两级，上、下本各一级，附册都用得上
+    if n == 0 then lo, hi = 1, 6 elseif book.part == "上" then hi = lo elseif book.part == "下" then lo = hi end}%
+  \if 深#5\def\field{#4}\def\main{white}\def\soft{#4!18}\def\vowel{#4!40}\def\ink{white}%
+  \else\def\field{#4bg}\def\main{#4}\def\soft{#4}\def\vowel{#4!45}\def\ink{krslate}\fi
+  \wide\dimexpr2\paperwidth+\spine\relax \front\dimexpr\paperwidth+\spine\relax
+  \pagewidth\dimexpr\wide+2\krbleed\relax \pageheight\dimexpr\paperheight+2\krbleed\relax
+  \directlua{
+    local bp = 65781.76
+    local w, h, b = tex.dimen.wide / bp, tex.dimen.paperheight / bp, tex.dimen.krbleed / bp
+    pdf.setpageattributes(string.format("/BleedBox[0 0 \csstring\%.3f \csstring\%.3f]/TrimBox[\csstring\%.3f \csstring\%.3f \csstring\%.3f \csstring\%.3f]", w + 2 * b, h + 2 * b, b, b, w + b, h + b))}%
+  \thispagestyle{empty}\vbox to0pt{\kern\dimexpr\pageheight-\krbleed\relax\unitlength1mm\hbox to0pt{\hskip\krbleed\begin{picture}(0,0)
+  \put(0,0){\begin{mplibcode}
+beginfig(1);
+  numeric W, H, B, X, D, F, q; pair o;
+  W := \mpdim{\wide}; H := \mpdim{\paperheight}; B := \mpdim{\krbleed}; X := \mpdim{\front}; D := \mpdim{\spine};
+  F := 70mm; % 底色的下沿
+  fill bar(-B, F, W+B, H+B) withcolor \mpcolor{\field};
+  syl(#2)(\mpcolor{\main})(\mpcolor{\vowel})(scaled 128mm shifted (X+91mm-.575*128mm, F+13mm));
+  % 六格是 TOPIK 1～6 级，填上颜色的是这一本
+  for i = 1 upto 6: fill bar(0,0,24mm,2.4mm) shifted (X+14mm+(i-1)*26mm,17mm) withcolor if (i >= \directlua{tex.sprint(lo)}) and (i <= \directlua{tex.sprint(hi)}): \mpcolor{#4} else: \mpcolor{krslate!15} fi; endfor
+  % 书脊下端的小字
+  syl(#2)(\mpcolor{#4})(\mpcolor{#4!45})(scaled 5.8mm shifted (W/2-.575*5.8mm,13mm));
+  % 封底：四本书的小字，这一本反白
+  for i = 1 upto 4:
+    numeric y; y := 60.5mm-i*12mm;
+    if i = #2: fill bar(12mm,y-1.8mm,23.6mm,y+8.8mm) withcolor \mpcolor{#4}; syl(i)(1)(\mpcolor{#4!40})(scaled 7mm shifted (17.8mm-.575*7mm,y));
+    else: syl(i)(if i = 1: \mpcolor{krsound} elseif i = 2: \mpcolor{krgram} elseif i = 3: \mpcolor{krhanja} else: \mpcolor{krslate} fi)
+      (if i = 1: \mpcolor{krsound!45} elseif i = 2: \mpcolor{krgram!45} elseif i = 3: \mpcolor{krhanja!45} else: \mpcolor{krslate!45} fi)(scaled 7mm shifted (17.8mm-.575*7mm,y)); fi
+  endfor
+  q := 22mm/29; o := (133mm,35.5mm); \directlua{qrcode()}
+  setbounds currentpicture to (0,0)--(W,0)--(W,H)--(0,H)--cycle;
+endfig;
+\end{mplibcode}}
+  % 封面
+  \put(\inmm{\front},0){\begin{picture}(0,0)
+    \at[c]{91,229.5}{\kosetup\kosans\bfseries\fontsize{74pt}{74pt}\selectfont\color{\main}#3}
+    \at{14,42.5}{\hei{54}{54}\bfseries\color{krslate}韩语\hskip2.4mm\hei{47}{47}\bfseries\tag{#4}{white}{2.5mm}{height14.6mm depth2.8mm}}
+    \at{14.6,31}{\hei{12.5}{16}写给懂日语的中文读者}
+    \at{118,49}{\hei{26}{26}\bfseries\color{krslate}\book{book}\hskip2.6mm\book{part}}
+    \at{118.4,41}{\hei{12}{16}#6}
+    \directlua{for i = 1, 6 do tex.sprint(string.format("\string\\at[t]{\csstring\%d,15.2}{\string\\hei{8}{8}\string\\color{krslate}\csstring\%s\csstring\%d 级}", 26 * i, i == 1 and "TOPIK " or "", i)) end}
+  \end{picture}}
+  % 书脊
+  \put(\inmm{\paperwidth+\spine/2},0){\begin{picture}(0,0)
+    \at[t]{0,243}{\hei{20}{23}\bfseries\color{\ink}\shortstack{韩\\语}}
+    \at[t]{0,225.6}{\hei{7.8}{7.8}\bfseries\tag{\ink}{\field}{.6mm}{height2.8mm depth.7mm}}
+    \at[t]{0,208}{\hei{14}{17}\bfseries\color{\ink}\shortstack{\stack{\book{book}}}}
+    \at[t]{0,187.2}{\hei{14}{17}\bfseries\color{\ink}\book{part}}
+  \end{picture}}
+  % 封底
+  \at{14,232}{\hei{26}{32}\bfseries\color{\ink}需要本体：中文、日语}
+  \block{14,223}{154mm}{\hei{11.5}{20}\color{\ink}\parskip2.4mm
+    中文和日语是你已经装好的本体，韩语是扩展包。汉字词大多猜得出意思，助词、语序和敬语都和日语相近。这套书把汉字注在谚文上方，越往后注得越少；语法只拿日语来对照。从字母教起，一直到 TOPIK 6 级。\par #7}
+  \put(14,84){\parbox[b]{154mm}{\color{\ink}{\kosetup\fontsize{24pt}{\ifnum#2=3 38pt\else 47pt\fi}\selectfont\raggedright #8\par}\vskip3.4mm\hei{10.5}{17}#9}}
+  \directlua{for i, v in ipairs(krbook.tsv("volumes.tsv")) do
+    local y = 60.5 - 12 * i
+    tex.sprint(string.format("\string\\at{27,\csstring\%.1f}{\string\\hei{10.5}{12}\string\\bfseries \csstring\%s}\string\\at{42,\csstring\%.1f}{\string\\hei{9}{12}\csstring\%s}\string\\at{27,\csstring\%.1f}{\string\\hei{8}{10}\string\\color{krslate}\csstring\%s}", y + 4.3, v["册名"], y + 4.3, v["内容"], y - .6,
+      i == 4 and "三册共用，学哪一册都放在手边" or v["规模"] .. "，学完大约到 " .. v["学完的程度"] .. (v["上本"] == "" and "" or "，分上、下两本")))
+  end}
+  \block{133,32.6}{38mm}{\hei{7.3}{11.6}\color{krslate}github.com/sgqy/kr4zh-book\\最新版本、PDF 和勘误\\CC BY-NC 4.0，不能拿去卖\\讲解和题目由 AI 起草，\\没有请韩语母语者审校}
+  \end{picture}\hss}\vss}\null\newpage}
+
+% ---------- 六本 ----------
+\newcommand\from[1]{{\zhsetup\hei{9}{\ifdim\baselineskip>40pt 14\else 20\fi}\color{\soft}#1\par}}
+\newcommand\six[1]{\directlua{books = krbook.books(#1)}%
+\cover1{1}{韓}{krsound}{深}{文字、发音和基本语法}{这一册有 30 课，先学字母和发音，再学基本语法。学完大约到 TOPIK 2 级。}
+  {\from{第 12 课}\K{다음 {주|週}에 {역사|歷史} {시험|試驗}과 {경제|經濟} {시험|試驗}이}\\\K{있어서 요즘 {매일|每日} {도서관|圖書館}에 갑니다.}}
+  {{\jahei 来週、歴史の試験と経済の試験があるので、最近は毎日図書館に行っています。}\\下周有历史考试和经济考试，所以最近每天去图书馆。}
+\cover2{2}{國}{krgram}{浅}{身边的事}{这一本有 7 个单元，每个单元先精读一篇，再泛读一二十篇。话题都是每天碰得到的事，学完大约到 TOPIK 3 级。}
+  {\from{第 4 单元}\K{{양|羊}을 {삼천|三千} 마리까지 세어 봤지만}\\\K{{양|羊}들만 {피곤|疲困}해졌다.}}
+  {{\jahei 羊を三千匹まで数えてみたが、疲れたのは羊たちだけだった。}\\羊数到了三千只，累的只有羊。}
+\cover3{2}{國}{krgram}{深}{社会与文化}{这一本有 7 个单元。话题从身边转到社会，开始读新闻和图表，写成段的说明。学完大约到 TOPIK 4 级。}
+  {\from{第 8 单元}\K{이{번|番}에는 {제일|第一} {특별|特別}하지 않은}\\\K{사람을 찾아봐.}}
+  {{\jahei 今度は、一番特別じゃない人を探してみろ。}\\这回去找一个最不特别的人。}
+\cover4{3}{語}{krhanja}{浅}{公共生活与近代}{这一本有 7 个单元，精读换成真实文本和近代作品：宪法、新闻、《独立宣言书》和短篇小说。课文不再注汉字，学完大约到 TOPIK 5 级。}
+  {\from{第 7 单元　李孝石《\ko{메밀꽃 필 무렵}》，1936 年}\K{산허리는 온통 메밀밭이어서}\\\K{피기 시작한 꽃이 소금을 뿌린 듯이}\\\K{흐뭇한 달빛에 숨이 막힐 지경이다.}}
+  {{\jahei 山の中腹は一面のそば畑で、咲き始めた花が塩をまいたように白く、\\たっぷりと降り注ぐ月明かりに息が詰まるほどだ。}\\山腰上全是荞麦地，刚开的花像撒了一层盐，月光满满地照着，叫人喘不过气。}
+\cover5{3}{語}{krhanja}{深}{语言、思想与文学}{这一本有 7 个单元，读论文、新闻稿、古典和现代文学。最后一个单元自己选题写一篇长文。学完大约到 TOPIK 6 级。}
+  {\from{第 14 单元　玄镇健《\ko{운수 좋은 날}》，1924 年}\K{새침하게 흐린 품이 눈이 올 듯하더니}\\\K{눈은 아니 오고 얼다가 만 비가}\\\K{추적추적 내리었다.}}
+  {{\jahei 冷たく曇った空は雪になりそうだったが、雪は降らず、凍りかけの雨がしとしと降った。}\\天阴沉沉的，像要下雪，雪却没下，落的是没冻成的雨，淅淅沥沥。}
+\cover6{4}{附}{krslate}{深}{听力原文、答案和索引}{这一本是三册共用的附册：听力原文，测试答案，语法、词汇和汉字三种索引，材料出处，还有怎么校对、怎么印。}
+  {\from{汉字索引}\K{{과학|科學} {대학|大學} {문학|文學} {방학|放學} {입학|入學} {학교|學校} {학생|學生}}}
+  {{\jahei 科学　大学　文学　長期休み　入学　学校　学生}\\科学　大学　文学　寒暑假　入学　学校　学生}}
+\begin{document}
+\parindent0pt \oddsidemargin0pt \evensidemargin0pt \topmargin0pt \headheight0pt \headsep0pt
+\pdfvariable horigin0pt \pdfvariable vorigin-\topskip
+\six1 \six2
+\end{document}

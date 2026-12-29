@@ -4,7 +4,7 @@
 % 开本 JIS B5，双面排，边栏总在外侧。
 % 两种输出：screen 屏幕彩色（默认）、print 印刷彩色（CMYK，四边带出血）。
 % 一课一个文件，只写正文，第一行是 \lesson{课号}；整册是 vol1/book.tex 这样的文件。
-\newcommand\krversion{1.0} % 印在版权页上，发布新版本时改
+\newcommand\krversion{1.1} % 印在版权页上，发布新版本时改
 \newif\ifkr@print
 \def\kr@out{screen}
 \DeclareOption{screen}{\def\kr@out{screen}\kr@printfalse}
@@ -27,7 +27,7 @@
 % 前言、索引等没有边栏的页面，正文放宽到通栏；\kr@width 只能在新的一页开头用
 \newcommand\kr@width[1]{\global\textwidth#1\relax\global\hsize\textwidth\global\columnwidth\textwidth\global\linewidth\textwidth
   \global\evensidemargin\dimexpr\paperwidth-20mm-\textwidth-1in\relax}
-% 出血：印刷版四边各多 3 mm，裁掉以后和屏幕版一样大，版面的位置不变。三册和附册都用这里的数，画出来的样子见 appendix/bleed.tex
+% 出血：印刷版四边各多 3 mm，裁掉以后和屏幕版一样大，版面的位置不变。三册和附册都用这里的数，画出来的样子见 print/guide.tex
 \newdimen\krbleed\krbleed=3mm
 \newdimen\krsafe\krsafe=5mm % 安全距离：字和图离裁切线至少这么远
 \ifkr@print\AddToHook{begindocument/end}{% geometry 到 begindocument 才定页面大小，要排在它后面
@@ -368,7 +368,7 @@
 \newcommand\krlinkrow[5]{\par\hangindent27mm\hangafter1\noindent\makebox[27mm][l]{#1}《#2》#3\quad #4\quad\krurl{#5}\par}
 \newcommand\krdate{\number\year-\two@digits\month-\two@digits\day}
 \newcommand\krvolumerows{\directlua{krbook.volumes()}}
-\newcommand\krbindrows{\directlua{krbook.bindrows()}} % 装成一本一本的书：页码范围、页数、书脊
+\newcommand\krhalves{\directlua{krbook.halves()}} % 分成上、下本的几册，下本从 PDF 的第几页开始
 \newcommand\krledger{\directlua{krbook.ledger()}}
 \newcommand\krnum[2]{\directlua{krbook.count("#1","#2")}} % 数据表里符合条件的行数：\krnum{grammar.tsv}{册=1,讲法=平移}
 \newcommand\krprogress{\directlua{krbook.progress()}}

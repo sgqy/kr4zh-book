@@ -1,0 +1,200 @@
+% 印刷参考页，用 A4 纸，一共两页：第 1 页是内页的出血、裁切线和版心，实际大小；第 2 页是六本书的封面和书脊。
+% 中文版和日文版各编一份，见 guide-zh.tex、guide-ja.tex。图只画一份，字并排写成 \zj{中文}{日语}。
+% 尺寸取自 krbook.cls，页数取自 data/volumes.tsv，书脊的算法在 krbook.lua，都不用在这里改
+\krvolume{0}
+\newcommand\zj[2]{\ifja#2\else#1\fi}
+\directlua{krbook.free = true
+  krbook.title = function() return "\zj{韩语DLC 印刷参考页}{韩语DLC 印刷仕様書}" end}
+\ifja
+  \setmainjfont{Noto Serif CJK JP}[JFM=ujis,BoldFont={Noto Sans CJK JP Medium},BoldFeatures={JFM=ujis}]
+  \setsansjfont{Noto Sans CJK JP}[JFM=ujis,BoldFont={Noto Sans CJK JP Bold},BoldFeatures={JFM=ujis}]
+  \setsansfont{Noto Sans CJK JP}[BoldFont={Noto Sans CJK JP Bold}]
+\fi
+\makeatletter
+\newcommand\mm[1]{\directlua{tex.sprint(string.format("\@percentchar g", math.floor(\number\dimexpr#1\relax / tex.sp("1mm") * 10 + .5) / 10))}}
+\makeatother
+\newdimen\inner \newdimen\outer \newdimen\head \newdimen\foot
+% \sheet{左上角的横坐标,纵坐标}{内容}：坐标单位是 mm，往右、往上增加
+\newcommand\sheet[2]{\thispagestyle{empty}\vbox to0pt{\unitlength1mm\hbox to0pt{\begin{picture}(0,0)(#1)#2\end{picture}\hss}\vss}\null\newpage}
+\newcommand\at[3][bl]{\put(#2){\makebox(0,0)[#1]{#3}}}
+\newcommand\block[3]{\put(#1){\parbox[t]{#2}{#3}}}
+\newcommand\note{\fontsize{8pt}{12pt}\selectfont}
+\newcommand\body{\fontsize{9.3pt}{15.6pt}\selectfont}
+\newcommand\titleline[2]{{\sffamily\bfseries\fontsize{13pt}{17pt}\selectfont\color{krslate}\zj{《韩语DLC》印刷参考页}{『韩语DLC』印刷仕様書}\enspace #1}\hskip5mm{\body #2}}
+% 三种线和三种底色，两页通用。zones(封面或内页的宽、高，放大几倍)
+\everymplib{defaultcolormodel := 3; numeric black, white, background; black := 0; white := background := 1;
+  numeric B, S; B := \mpdim{\krbleed}; S := \mpdim{\krsafe};
+  def box(expr w, h, d) = ((d,d)--(w-d,d)--(w-d,h-d)--(d,h-d)--cycle) enddef;
+  def zones(expr w, h, k) =
+    fill box(w,h,-B) scaled k withcolor \mpcolor{krsoundbg};
+    fill box(w,h,0) scaled k withcolor \mpcolor{krwarnbg};
+    fill box(w,h,S) scaled k withcolor white;
+    draw box(w,h,-B) scaled k withpen pencircle scaled .6 withcolor \mpcolor{krsound};
+    draw box(w,h,S) scaled k dashed evenly scaled 1.2 withpen pencircle scaled .6 withcolor \mpcolor{krgram};
+    draw box(w,h,0) scaled k withpen pencircle scaled .9;
+  enddef;
+  % 尺寸线：两头是小竖线
+  def span(expr a, b) = pickup pencircle scaled .4; draw a--b withcolor \mpcolor{krslate};
+    for p = a, b: draw (p-1mm*unitvector((b-a) rotated 90))--(p+1mm*unitvector((b-a) rotated 90)) withcolor \mpcolor{krslate}; endfor enddef;
+  % 书脊的外框，两种宽度
+  def gauge(expr a, b) = pickup pencircle scaled .5; draw (x+b,0)--(x,0)--(x,h)--(x+b,h); draw (x+a,0)--(x+a,h); draw (x+b,0)--(x+b,h) dashed evenly; x := x+b+15.8mm; enddef;}
+\begin{document}
+\inner\dimexpr1in+\oddsidemargin\relax \outer\dimexpr\paperwidth-\inner-\fullw\relax
+\head\dimexpr1in+\topmargin+\headheight+\headsep\relax \foot\dimexpr\paperheight-\head-\textheight\relax
+\edef\columnw{\the\textwidth}\edef\columnh{\the\textheight}
+\pagewidth210mm \pageheight297mm \directlua{pdf.setpageattributes("")}
+\parindent0pt \evensidemargin\oddsidemargin
+\pdfvariable horigin-\oddsidemargin \pdfvariable vorigin-\dimexpr\topmargin+\headheight+\headsep+\topskip\relax
+
+% ---------- 第 1 页：内页 ----------
+% 原点是成品的左下角，离 A4 纸的左边 14 mm，下边 20 mm
+\sheet{-14,277}{%
+  \put(0,0){\begin{mplibcode}
+beginfig(1);
+  numeric W, H, L, O, T, F, C, G, M;
+  W := \mpdim{\paperwidth}; H := \mpdim{\paperheight}; L := \mpdim{\inner}; O := \mpdim{\outer}; T := \mpdim{\head}; F := \mpdim{\foot};
+  C := \mpdim{\columnw}; G := \mpdim{\krmarginsep}; M := \mpdim{\krmarginw};
+  zones(W, H, 1);
+  % 裁切标记，画在出血外面
+  pickup pencircle scaled .4;
+  for x = 0, W: for y = -B-6mm, H+B+1mm: draw (x,y)--(x,y+5mm); endfor endfor
+  for y = 0, H: for x = -B-6mm, W+B+1mm: draw (x,y)--(x+5mm,y); endfor endfor
+  % 版心：正文栏和边栏
+  for x = (L,L+C), (L+C+G,L+C+G+M):
+    draw (xpart x,F)--(ypart x,F)--(ypart x,H-T)--(xpart x,H-T)--cycle dashed withdots scaled .5 withpen pencircle scaled .7 withcolor \mpcolor{krslate}; endfor
+  % 尺寸线
+  span((0,19mm),(L,19mm)); span((L,19mm),(L+C,19mm)); span((L+C,19mm),(L+C+G,19mm)); span((L+C+G,19mm),(L+C+G+M,19mm)); span((L+C+G+M,19mm),(W,19mm));
+  numeric X; X := W-O+.8mm; span((X,0),(X,F)); span((X,F),(X,H-T)); span((X,H-T),(X,H));
+  % 尺子
+  pickup pencircle scaled .5; draw (41mm,-14mm)--(141mm,-14mm);
+  for i = 0 upto 100: draw ((41+i)*mm,-14mm)--((41+i)*mm,if i mod 10 = 0: -11mm elseif i mod 5 = 0: -12mm else: -12.8mm fi); endfor
+  % 尺寸写在线的上面，竖的写在右边
+  label.top(btex \note \zj{订口}{ノド} \mm{\inner} etex, ((S+L)/2,19mm)); label.top(btex \note \zj{正文栏}{本文欄} \mm{\columnw} etex, (L+C/2,19mm)); label.top(btex \note \mm{\krmarginsep} etex, (L+C+G/2,19mm));
+  label.top(btex \note \zj{边栏}{傍注欄} \mm{\krmarginw} etex, (L+C+G+M/2,19mm)); label.top(btex \note \zj{切口}{小口} \mm{\outer} etex, (W-O/2-2mm,19mm));
+  label.rt(btex \note \zj{地脚}{地} \mm{\foot} etex rotated 90, (X,F/2)); label.rt(btex \note \zj{版心}{版面} \mm{\columnh} etex rotated 90, (X,(F+H-T)/2)); label.rt(btex \note \zj{天头}{天} \mm{\head} etex rotated 90, (X,H-T/2-1.2mm));
+  setbounds currentpicture to (0,0)--(W,0)--(W,H)--(0,H)--cycle;
+endfig;
+\end{mplibcode}}
+  % 右上角放大。左边的说明写在三条线的延长线上
+  \put(20,169){\begin{mplibcode}
+beginfig(2);
+  numeric W, H, K, X, Y; W := \mpdim{\paperwidth}; H := \mpdim{\paperheight}; K := 5; X := 40mm; Y := 45mm;
+  picture p; p := image(zones(W,H,K)) shifted (108mm-K*(W+B+1mm),Y-K*H);
+  clip p to (X,0)--(108mm,0)--(108mm,64mm)--(X,64mm)--cycle; draw p;
+  fill (X-1mm,0)--(X+.3mm,0)--(X+.3mm,Y-K*S-.5mm)--(X-1mm,Y-K*S-.5mm)--cycle withcolor white; % 盖住裁口上露出的底色
+  draw (0,Y+K*B)--(X,Y+K*B) withpen pencircle scaled .6 withcolor \mpcolor{krsound};
+  draw (0,Y)--(X,Y) withpen pencircle scaled .9;
+  draw (0,Y-K*S)--(X,Y-K*S) dashed evenly scaled 1.2 withpen pencircle scaled .6 withcolor \mpcolor{krgram};
+  label.urt(btex \body\textbf{\zj{出血线}{塗り足し込み}} \mm{\paperwidth+2\krbleed} × \mm{\paperheight+2\krbleed} etex, (-1mm,Y+K*B));
+  label.urt(btex \body\textbf{\zj{裁切线}{仕上がり線}} \mm{\paperwidth} × \mm{\paperheight} etex, (-1mm,Y));
+  label.urt(btex \body\textbf{\zj{安全线}{安全領域}} \mm{\paperwidth-2\krsafe} × \mm{\paperheight-2\krsafe} etex, (-1mm,Y-K*S));
+  label.rt(btex \body \zj{出血 \mm{\krbleed} mm，裁掉的部分}{塗り足し \mm{\krbleed} mm、断裁される部分} etex, (X+1mm,Y+K*B/2));
+  label.rt(btex \body \zj{裁切线往里 \mm{\krsafe} mm，不放字}{内側 \mm{\krsafe} mm、文字を置かない} etex, (X+1mm,Y-K*S/2));
+  label.rt(btex \body \zj{放字和图}{文字と図} etex, (X+1mm,Y-K*S-9mm));
+  setbounds currentpicture to (0,0)--(108mm,0)--(108mm,64mm)--(0,64mm)--cycle;
+endfig;
+\end{mplibcode}}
+  \at[br]{165,241}{\note \zj{页眉}{柱}}\at[br]{165,14}{\note \zj{页码}{ノンブル}}
+  \block{20,164}{108mm}{\body\parskip1.2mm
+    \begin{krtab}{LL}{\zj{内页}{本文} & \zj{尺寸}{寸法}}
+      \zj{出血}{塗り足し} & \zj{四边各}{四辺各} \mm{\krbleed} mm\\
+      \zj{带出血的页面}{塗り足し込みのページ} & \mm{\paperwidth+2\krbleed} mm × \mm{\paperheight+2\krbleed} mm\\
+      \zj{成品}{仕上がり} & \mm{\paperwidth} mm × \mm{\paperheight} mm（JIS B5）\\
+      \zj{安全距离}{安全領域} & \zj{裁切线往里 \mm{\krsafe} mm}{仕上がり線から \mm{\krsafe} mm 内側}\\
+      \zj{订口，靠书脊的一边}{ノド} & \mm{\inner} mm\\
+      \zj{切口，翻书的一边}{小口} & \mm{\outer} mm\\
+      \zj{天头、地脚}{天、地} & \mm{\head} mm、\mm{\foot} mm\\
+      \zj{裁切标记（角线）}{トンボ} & \zj{只有本页有，书里不带}{このページだけ。入稿データにはありません}\\
+    \end{krtab}
+    \zj{六本书的内页，每一页都是这个尺寸。图是右页，左页左右对调。}{六冊の本文 PDF は、全ページがこの寸法です。図は右ページで、左ページは左右が逆になります。}
+
+    \zj{书里没有印到纸边的图，出血部分是空白。页眉离裁切线最近，也有 12~mm 以上，裁偏一点切不到字。}{紙の端まで届く図はなく、塗り足しは白地です。仕上がり線にいちばん近い柱でも 12~mm 以上離れているので、断裁が少しずれても文字は切れません。}
+
+    \zj{裁切的位置写在 PDF 里，单位是点：}{仕上がり位置は PDF に入れてあります。単位はポイントです。}
+    \begin{krtab}{LLL}{\zj{PDF 里的框}{PDF のボックス} & 左、下、右、上 & \zj{是哪一条线}{どの線か}}
+      MediaBox、BleedBox & \directlua{tex.sprint((krbook.boxes()))} & \zj{出血线}{塗り足し込み}\\
+      TrimBox & \directlua{tex.sprint((select(2, krbook.boxes())))} & \zj{裁切线}{仕上がり線}\\
+    \end{krtab}
+    \begin{krtab}{LL}{印刷条件 & \zj{内容}{仕様}}
+      \zj{装订}{製本} & \zj{无线胶装，左边装订}{無線綴じ、左綴じ}\\
+      印刷 & \zj{双面，彩色，CMYK。黑字为单黑（K100）}{両面、フルカラー、CMYK。黒い文字は K100 の 1 色}\\
+      \zj{第 1 页}{1 ページ目} & \zj{右页}{右ページ}\\
+      \zj{页数}{ページ数} & \zj{都是偶数，空白页也算在内}{すべて偶数。白ページも含みます}\\
+    \end{krtab}}
+  \at{8,266}{\titleline{1\enspace \zj{内页}{本文}}{\zj{用 A4 纸按 100\% 打印，就是实际大小}{A4 の用紙に 100\% で印刷すると実寸になります}}}
+  \at{8,-13.6}{\note \zj{这把尺应该正好 100 mm}{この長さが 100 mm}}\at[t]{41,-14.8}{\note 0}\at[t]{91,-14.8}{\note 50}\at[t]{141,-14.8}{\note 100}
+}
+
+% ---------- 第 2 页：封面和书脊 ----------
+% 原点是 A4 纸的左下角。示意图用第一册、每张 0.10 mm 的纸，按 33% 画
+\newdimen\spine \directlua{thin, thick = krbook.books(1), krbook.books(2) tex.dimen["spine"] = tex.sp(thin[1].spine .. "mm")}
+\newdimen\coverw \coverw\dimexpr2\paperwidth+\spine\relax
+\newcommand\num[1]{\directlua{tex.sprint(string.format("\csstring\%.1f", \number\dimexpr#1\relax / tex.sp("1mm")))}} % 一位小数
+\directlua{function paper(i, k) tex.sprint(string.format(k == "sheet" and "\csstring\%.2f" or "\csstring\%.1f", krbook.papers[i][k])) end
+  function bookname(b)
+    if \zj{true}{false} then return b.name end
+    return ({ ["1"] = "第一冊", ["2"] = "第二冊", ["3"] = "第三冊", ["0"] = "別冊" })[b.vol] .. b.part
+  end
+  function gauges()
+    for i, k in ipairs(thin) do tex.sprint(string.format("gauge(\csstring\%.1fmm, \csstring\%.1fmm);", k.spine, thick[i].spine)) end
+  end}
+\sheet{0,297}{%
+  \at{14,283}{\titleline{2\enspace \zj{封面和书脊}{表紙と背幅}}{\zj{封底、书脊和封面连成一张图。书在左边装订，所以封面在右边}{裏表紙、背表紙、表表紙で 1 枚です。左綴じなので表表紙が右です}}}
+  \put(39,185){\begin{mplibcode}
+beginfig(3);
+  numeric W, H, K, P, D; K := .33; W := \mpdim{\coverw}; H := \mpdim{\paperheight}; P := \mpdim{\paperwidth}; D := \mpdim{\spine};
+  zones(W, H, K);
+  for x = P, P+D: draw (K*x,-K*B)--(K*x,K*(H+B)) dashed dashpattern(on 5 off 1.5 on .8 off 1.5) withpen pencircle scaled .5 withcolor \mpcolor{krslate}; endfor
+  numeric Y; Y := K*(H+B)+3mm;
+  span((-K*B,Y),(0,Y)); span((0,Y),(K*P,Y)); span((K*P,Y),(K*(P+D),Y)); span((K*(P+D),Y),(K*W,Y)); span((K*W,Y),(K*(W+B),Y));
+  label.top(btex \note \mm{\krbleed} etex, (-K*B/2,Y+.8mm)); label.top(btex \note \zj{封底}{裏表紙} \mm{\paperwidth} etex, (K*P/2,Y+.8mm)); label.top(btex \note \zj{书脊}{背幅} \num{\spine} etex, (K*W/2,Y+.8mm));
+  label.top(btex \note \zj{封面}{表表紙} \mm{\paperwidth} etex, (K*(W-P/2),Y+.8mm)); label.top(btex \note \mm{\krbleed} etex, (K*(W+B/2),Y+.8mm));
+  numeric X; X := -K*B-3mm;
+  span((X,-K*B),(X,0)); span((X,0),(X,K*H)); span((X,K*H),(X,K*(H+B)));
+  label.lft(btex \note \mm{\krbleed} etex, (X-.8mm,-K*B/2)); label.lft(btex \note \mm{\paperheight} etex, (X,K*H/2)); label.lft(btex \note \mm{\krbleed} etex, (X-.8mm,K*(H+B/2)));
+  label(btex \body\textbf{\zj{封底}{裏表紙（表4）}} etex, (K*P/2,K*H/2)); label(btex \body\textbf{\zj{封面}{表表紙（表1）}} etex, (K*(W-P/2),K*H/2)); label(btex \body\shortstack{\textbf{\zj{书}{背}}\zj{\\\textbf{脊}}{}} etex, (K*W/2,K*H/2));
+  setbounds currentpicture to (0,0)--(K*W,0)--(K*W,K*H)--(0,K*H)--cycle;
+endfig;
+\end{mplibcode}}
+  \at{168,185}{\note\shortstack[l]{\zj{图是第一册的，\\缩小到 33\%}{図は第一冊、\\33\% に縮小}}}
+  \block{14,178}{182mm}{\body\parskip1.2mm\fullw182mm\relax
+    \textbf{\zj{按纸的厚度选一套}{用紙の厚さで選ぶ}}\quad \zj{封面有两套，只有书脊的宽度不同，按内页的纸每张多厚来选：}{表紙は 2 種類あり、背幅だけが違います。本文用紙の厚さに合わせて選んでください。}
+    \begin{krtab}{LLL}{\zj{文件夹}{フォルダー} & \zj{配哪种纸}{本文用紙} & \zj{书脊的算法，mm}{背幅の計算、mm}}
+      cover-0.10mm & \zj{每张 0.10 mm，例如 80 g 左右的胶版纸}{1 枚 0.10 mm、上質紙 70K（四六判）など} & \zj{页数}{ページ数} ÷ 2 × \directlua{paper(1, "sheet")} + \directlua{paper(1, "extra")}\\
+      cover-0.12mm & \zj{每张 0.12 mm，例如 100 g 左右的胶版纸}{1 枚 0.12 mm、製本直送.com の書籍用紙や上質紙など} & \zj{页数}{ページ数} ÷ 2 × \directlua{paper(2, "sheet")} + \directlua{paper(2, "extra")}\\
+    \end{krtab}
+    \begin{krtab}{LLRRLRL}{\zj{哪一本}{冊} & \zj{内页的文件}{本文のファイル} & \zj{页数（P）}{ページ数} & \zj{0.10 的书脊}{0.10 の背幅} & \zj{展开尺寸，mm}{展開サイズ、mm} & \zj{0.12 的书脊}{0.12 の背幅} & \zj{展开尺寸，mm}{展開サイズ、mm}}
+      \directlua{
+        local mm = tex.sp("1mm")
+        local w, h, b = tex.dimen.paperwidth / mm, tex.dimen.paperheight / mm, tex.dimen.krbleed / mm
+        local function size(k) return string.format("\csstring\%.1f&\csstring\%.1f × \csstring\%.0f", k.spine, 2 * (w + b) + k.spine, h + 2 * b) end
+        for i, k in ipairs(thin) do
+          tex.sprint(bookname(k), "&kr4zh-print-", k.file, ".pdf&", k.pages, "&", size(k), "&", size(thick[i]), "\string\\\string\\")
+        end}
+    \end{krtab}
+    \zj{页数按单面计，一张纸是两页。算式最后加的是两层封面纸和胶的厚度。}{ページ数は片面を 1 ページと数えます。式の最後に足すのは、表紙 2 枚分と糊の厚さです。}
+
+    \zj{展开尺寸是整张封面，带出血：宽是 \mm{\paperwidth} × 2 + 书脊 + \mm{\krbleed} × 2，高是 \mm{\paperheight} + \mm{\krbleed} × 2。}{展開サイズは塗り足し込みで、幅は \mm{\paperwidth} × 2 + 背幅 + \mm{\krbleed} × 2、高さは \mm{\paperheight} + \mm{\krbleed} × 2 です。}
+
+    \zj{封面的文件名像 \mbox{kr4zh-cover-vol1-0.10mm} 这样。每本都有 PDF 和 JPG，画面一样，能收哪种就用哪种。JPG 是 CMYK，350 dpi。}{表紙のファイル名は \mbox{kr4zh-cover-vol1-0.10mm} のような形です。PDF と JPG は同じ絵柄なので、入稿できる形式のほうをお使いください。JPG は CMYK、350 dpi です。}
+
+    \zj{封面的底色绕过书脊连着，书脊差 1 mm 以内可以直接用。封二、封三不印。}{地色は背表紙をまたいで続いているので、背幅の差が 1 mm 以内ならそのまま使えます。\par 表紙の裏（表2、表3）には印刷しません。}}
+  \at{14,69}{\body\textbf{\zj{书脊的实际宽度}{実際の背幅}}\quad \zj{第一本印好以后，把书脊放到这里比一比。实线是 0.10 mm 的纸，虚线是 0.12 mm 的纸。}{1 冊目ができたら、背をここに当てて比べてください。実線は 0.10 mm、破線は 0.12 mm の用紙です。}}
+  \put(14,16){\begin{mplibcode}
+beginfig(4);
+  numeric x, h; x := 0; h := 48mm;
+  \directlua{gauges()}
+  setbounds currentpicture to (0,0)--(182mm,0)--(182mm,h)--(0,h)--cycle;
+endfig;
+\end{mplibcode}}
+  \directlua{
+    local x = 14
+    for i, k in ipairs(thin) do
+      local t = {}
+      for _, c in utf8.codes(bookname(k)) do t[\csstring\#t + 1] = utf8.char(c) end
+      tex.sprint(string.format("\string\\at[c]{\csstring\%.2f,40}{\string\\body\string\\sffamily\string\\bfseries\string\\shortstack{\csstring\%s}}\string\\at[t]{\csstring\%.2f,14}{\string\\note \csstring\%.1f / \csstring\%.1f}",
+        x + k.spine / 2, table.concat(t, "\string\\\string\\"), x + thick[i].spine / 2, k.spine, thick[i].spine))
+      x = x + thick[i].spine + 15.8
+    end}
+}
+\end{document}

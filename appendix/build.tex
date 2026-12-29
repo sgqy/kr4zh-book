@@ -6,6 +6,7 @@ docker build -t kr4zh-book docker
 ./build.sh vol1              编第一册
 ./build.sh vol1 print        编第一册的印刷版
 ./build.sh vol1/l12.tex      只编第 12 课
+./build.sh print/cover.tex   编封面。纸的厚度写在 tex/krbook.lua 的 M.papers
 uv run tools/check\_text.py   查课文有没有用到没教过的语法
 \end{krcode}
 
@@ -14,6 +15,7 @@ uv run tools/check\_text.py   查课文有没有用到没教过的语法
 \begin{krtab}[split]{LL}{目录 & 放什么}
 vol1、vol2、vol3 & 各册的课文，一课一个文件\\
 front、appendix & 前言、凡例和这本附册\\
+print & 六本书的封面，给印刷店看的参考页\\
 data & 大纲、语法表、词库、颜色和材料台账，都是制表符分隔的文本\\
 tex & 版式\\
 tools、tests & 检查和统计脚本，还有检查程序自己的测试\\
