@@ -12,6 +12,8 @@
 \RequirePackage[paperwidth=182mm,paperheight=257mm,inner=20mm,textwidth=108mm,top=22mm,textheight=212mm,headheight=12pt,headsep=6mm,footskip=9mm,nomarginpar]{geometry}
 \RequirePackage[no-math]{luatexja-fontspec}
 \RequirePackage{xcolor,array,multicol,luamplib}
+% 插图里没写颜色的线和字，宏包默认用 RGB 的黑，印刷时会变成四色黑。改成灰度，只用黑墨
+\everymplib{defaultcolormodel := 3; numeric black, white, background; black := 0; white := background := 1;}
 \newdimen\fullw\fullw=145mm        % 通栏宽：正文栏 + 间隔 + 边栏
 \newdimen\krmarginsep\krmarginsep=5mm
 \newdimen\krmarginw\krmarginw=32mm

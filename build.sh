@@ -47,8 +47,11 @@ compile() {
   for pass in 1 2 3 4; do
     before=$(toc)
     run
-    # 几份文件同时编译时会抢同一个字体缓存目录，抢输的那份重跑一次就好
-    if [ $rc -ne 0 ] && grep -q 'no writeable cache path' "build/$name/console.txt"; then sleep 2; run; fi
+    # 几份文件同时编译时会抢同一个字体缓存目录，抢输的那份等一等再跑
+    for wait in 2 5 9; do
+      if [ $rc -eq 0 ] || ! grep -q 'no writeable cache path' "build/$name/console.txt"; then break; fi
+      sleep $wait; run
+    done
     if [ $rc -ne 0 ] || [ "$before" = "$(toc)" ]; then break; fi
   done
   log="build/$name/$name.log"

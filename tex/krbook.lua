@@ -514,6 +514,13 @@ local function count_lines(n)
   return k
 end
 
+-- 印刷版的插图里不能有 RGB。颜色表里的颜色这时已经是 CMYK，还是 RGB 的就是直接写进去的
+local convert = luamplib.colorconverter
+function luamplib.colorconverter(c)
+  if M.out == "print" and #c == 3 then page = tex.count[0] log("颜色", "插图里直接写了 RGB 颜色，请改用 \\mpcolor{颜色名}") end
+  return convert(c)
+end
+
 -- 颜色的开和收要配对，漏收会把后面的字全染色。一处颜色可以跨页，所以全书记一本账。
 -- 第一笔是 LaTeX 在文档开头压的正文黑色，整本不收，每页结束时都应当还在最底下。
 local colors, base = {}, nil

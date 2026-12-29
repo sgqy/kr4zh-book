@@ -21,6 +21,10 @@
 \end{krtab}
 \filp\sidenote{二}{\fil}\filp\sidewarn{三}{\fil}
 \exok{비<가> 오<<니까>> {우산|雨傘}<을> 가지고 가<세요>.}{雨が降っているから、傘を持って行ってください。}
+% 插图里的黑、白和颜色表里的颜色都不该报
+\begin{mplibcode}
+beginfig(0); fill fullcircle scaled 9mm withcolor white; draw fullcircle scaled 9mm; label(btex 图 etex,origin); draw (6mm,0)--(20mm,0) withcolor \mpcolor{krslate}; endfig;
+\end{mplibcode}\par
 % 段首的数字不能丢：“2026년”一共五个字
 \setbox0\vbox{\begin{krtext}
 2026년
