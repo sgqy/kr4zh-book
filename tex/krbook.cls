@@ -296,6 +296,9 @@
 % 中世韩语原文和行内的古谚文
 \newenvironment{krold}{\par\addvspace{1.6mm}\begingroup\leftskip1em\rightskip1em plus1fil\parindent0pt\kosetup\koold\fontsize{11.5pt}{21pt}\selectfont}{\par\endgroup\addvspace{1.6mm}}
 \newcommand\kold[1]{{\kosetup\koold #1}}
+% 加了悬吐的汉文。\hm{學而時習之}{학이시습지}면 \hm{不亦說乎}{불역열호}아
+\newcommand\hm[2]{\directlua{krbook.hm("\luaescapestring{#1}","\luaescapestring{#2}")}}
+\newenvironment{krhanmun}{\par\addvspace{1.6mm}\begingroup\leftskip1em\rightskip1em plus1fil\parindent0pt\kosetup\fontsize{11.5pt}{24pt}\selectfont}{\par\endgroup\addvspace{1.6mm}}
 \newenvironment{original}{\par\addvspace{1.6mm}\begingroup\leftskip1em\rightskip1em\parindent0pt\hanjafont\fontsize{11.5pt}{20pt}\selectfont}{\par\endgroup\addvspace{1.6mm}}
 % 命令行，照原样排
 \newenvironment{krcode}{\par\addvspace{1.6mm}\begingroup\obeylines\obeyspaces\parindent1em\ttfamily\fontsize{9.3pt}{15pt}\selectfont}{\par\endgroup\addvspace{1.6mm}}

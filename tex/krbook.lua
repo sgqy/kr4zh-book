@@ -156,6 +156,17 @@ local function ruby(hangul, hanja, flag)
   return table.concat(out)
 end
 
+-- 汉文：每个汉字上面注谚文读音，字和字之间可以换行
+function M.hm(hanja, hangul)
+  local h, j, out = chars(hanja), chars(hangul), {}
+  if #h ~= #j then
+    tex.error(string.format("汉字和读音字数不等：%s / %s", hanja, hangul))
+    return
+  end
+  for i = 1, #h do out[i] = "\\krcell{" .. h[i] .. "}{" .. j[i] .. "}" end
+  tex.sprint(table.concat(out, "\\penalty100\\hskip0pt plus.3pt\\relax "))
+end
+
 function M.plain(s)
   s = s:gsub("%[([^%[%]=]-)=[^%[%]=]-%]", "%1")
   s = s:gsub("{([^{}|]+)|[^{}]-}", "%1")
@@ -1482,10 +1493,10 @@ end
 -- 前言和凡例讲过的事，课文里不再讲；一课里的说明，别的课不照抄。
 -- 选色、校对这类编写上的事只写在文档和附册里，前言、凡例和课文里都不讲。
 -- 只比中文，韩文、日文、题目、答案、标题、表内小标题和书名都不算
-local SKIP = { ko = 1, kold = 1, ja = 1, krhan = 1, ipa = 1, ipaof = 1, krpron = 1, kohead = 1, krword = 1, kry = 3, kryomi = 3, pitch = 2, krlist = 1, krsign = 3,
+local SKIP = { ko = 1, kold = 1, hm = 2, ja = 1, krhan = 1, ipa = 1, ipaof = 1, krpron = 1, kohead = 1, krword = 1, kry = 3, kryomi = 3, pitch = 2, krlist = 1, krsign = 3,
   g = 1, gform = 2, gphrase = 3, side = 1, grammar = 2, ex = 2, exok = 2, exno = 2, question = 1, questionkeep = 1, choices = 4, sect = 1, subsect = 1,
   krgroup = 1, vocab = 2, krcredit = 2, krurl = 1, krcite = 1, writegrid = 2, lesson = 1, krtest = 1, krchapter = 1 }
-local BLOCKS = { "mplibcode", "krtext", "original", "krold", "krcode", "krorigin", "krscript", "krtestkey", "krsmall", "kranswers" }
+local BLOCKS = { "mplibcode", "krtext", "original", "krold", "krhanmun", "krcode", "krorigin", "krscript", "krtestkey", "krsmall", "kranswers" }
 local STOP, PASS = {}, {}
 for _, c in ipairs(chars("。；！？")) do STOP[c] = true end
 for _, c in ipairs(chars(" 　，、：“”‘’（）")) do PASS[c] = true end
