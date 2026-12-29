@@ -176,8 +176,8 @@ end
 function M.markup(s)
   -- 边栏生词自带读音，同一个词就不再单独出读音提示
   for w in s:gmatch("\\g%s*{([^{}]*)}") do
-    local r = M.lex()[w]
-    if r and r["发音"] ~= "" then M.seen_sound[w .. r["发音"]] = true end
+    local r = M.find(w)
+    if r and r["发音"] ~= "" then M.seen_sound[r["谚文"] .. r["发音"]] = true end
   end
   s = s:gsub("%[([^%[%]=]-)=([^%[%]=]-)%]", function(a, b)
     return "\\krsound{" .. a .. "}{" .. M.plain(a) .. "}{" .. b .. "}"
@@ -253,31 +253,34 @@ function M.ipa(s)
 end
 
 -- ---------- 词库 ----------
-local lexicon
+local lexicon, spelled -- 词库按行排；spelled 按谚文分，同形词放在一起
 function M.lex()
   if not lexicon then
-    lexicon = {}
-    for _, r in ipairs(M.tsv("lexicon.tsv")) do
-      lexicon[#lexicon + 1] = r
-      lexicon[r["谚文"]] = r
+    lexicon, spelled = M.tsv("lexicon.tsv"), {}
+    for _, r in ipairs(lexicon) do
+      local w = r["谚文"]
+      spelled[w] = spelled[w] or {}
+      table.insert(spelled[w], r)
     end
   end
   return lexicon
 end
 
--- 查一个词。有同形词时写明汉字：구호=救護，没有汉字的写 자국=
-local function find(word)
+-- 查一个词。有同形词时写明汉字：구호=救護，没有汉字的写 자국=。第二个返回值为真，表示有同形词却没有写明
+function M.find(word)
   local w, han = word:match("^(.-)=(.*)$")
-  if not w then return M.lex()[word] end
-  for _, r in ipairs(M.lex()) do
-    if r["谚文"] == w and r["汉字"] == han then return r end
+  M.lex()
+  local same = spelled[w or word] or {}
+  for _, r in ipairs(same) do
+    if not w or r["汉字"] == han then return r, not w and #same > 1 end
   end
 end
 
 -- 边栏生词：谚文、汉字、实际发音（和拼写不同才写）、中文、日语。第三册看汉字就懂的词，只印谚文、汉字和发音
 function M.gloss(word)
-  local r = find(word)
+  local r, vague = M.find(word)
   if not r then tex.error("词库里没有：" .. word) return end
+  if vague then tex.error("有同形词，要写明汉字：" .. word) return end -- 词库以后收了同形词，前面课的旁注也不会悄悄换成另一个词
   local han = r["汉字"] ~= "" and ("\\,\\krhan{" .. r["汉字"] .. "}") or ""
   local pron = r["发音"] ~= "" and ("\\penalty0\\krpron{" .. r["发音"]:match("^[^/]+") .. "}") or "" -- 有两种读音时用第一种
   local plain = M.vol == 3 and (r["分组"] == "A" or r["中文"] == "")
