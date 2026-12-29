@@ -611,7 +611,7 @@ local function shipout(root)
       last = y2
       lasthead = (node.get_attribute(n, M.headattr) or 0) > 0
     end
-    local o = math.max(x2 - hi, lo - x1)
+    local o = math.max(x2 - hi, lo - x1 - 1.5 * MM) -- 三位数的题号往左伸出 1.3 mm，不算
     if o > over then over = o end
   end
   walk(root, 0, root.height, st)
@@ -1079,7 +1079,7 @@ function M.ledger()
     local s = by[r["来源"]]
     if not s then
       s = { name = r["来源"], ok = 0, link = 0, lic = {} }
-      s.shown = s.name:gsub("（.-）", function(x) return #chars(x) > 7 and "" or x end):gsub("：Korean in South Korea", "")
+      s.shown = s.name:gsub("^维基文库（ko.-）", "韩文维基文库"):gsub("^维基文库（zh.-）", "中文维基文库"):gsub("（.-）", function(x) return #chars(x) > 7 and "" or x end):gsub("：Korean in South Korea", "")
       by[s.name], list[#list + 1] = s, s
     end
     if r["状态"] == "可用" or r["状态"] == "已用" then s.ok = s.ok + 1

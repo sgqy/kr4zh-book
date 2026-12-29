@@ -257,7 +257,9 @@
 \newcounter{krq}
 \def\@listi{\leftmargin2em\labelwidth1.4em\labelsep.6em\topsep.6mm\parsep0pt\itemsep0pt}\let\@listI\@listi
 % 题干第一段后面不分页；紧跟短文、表格、图时，题干也不和它们分家
-\newcommand\question[1]{\par\addvspace{1.8mm}\refstepcounter{krq}{\hangindent6mm\hangafter1\noindent\makebox[6mm][l]{\sffamily\bfseries\thekrq}%
+% 三位数的题号往左伸出一点，题干照样从 6 mm 开始
+\newcommand\kr@qnum{\setbox\z@\hbox{\sffamily\bfseries\thekrq}\ifdim\wd\z@>5mm \kern\dimexpr4.9mm-\wd\z@\relax\box\z@\kern1.1mm\else\hbox to6mm{\box\z@\hss}\fi}
+\newcommand\question[1]{\par\addvspace{1.8mm}\refstepcounter{krq}{\hangindent6mm\hangafter1\noindent\kr@qnum
   \let\kr@par\par\def\par{\let\par\kr@par\kr@par\nobreak}#1\kr@par}\@ifnextchar\begin{\nobreak}{}}
 \newcommand\questionkeep[1]{\question{#1}\nobreak} % 后面跟表格时用，题目不和表格分家
 % 四个选项按最宽的一个自动排成 4、2、1 列
@@ -334,7 +336,8 @@
 \newenvironment{kr@twocols}[1]{\par\nobreak\begingroup\columnsep6mm\multicolsep0pt\premulticols0pt\postmulticols0pt\maxbalancingoverflow0pt\begin{multicols}{2}\raggedcolumns\raggedright\parindent0pt#1\selectfont}{\end{multicols}\endgroup}
 % 测试答案。\krkey{题号}{答案}{说明}，折行时和说明对齐
 \newenvironment{krkeylist}{\kr@twocols{\fontsize{8pt}{13pt}}}{\endkr@twocols}
-\newcommand\krkey[3]{\par\hangindent11mm\hangafter1\noindent\hbox to5.4mm{\textbf{#1}\hss}\hbox to5.6mm{#2\hss}#3\par}
+\newcommand\krkey[3]{\par{\leftskip11mm\parindent\z@\leavevmode\llap{\setbox\z@\hbox{\textbf{#1}\hskip.8mm}\ifdim\wd\z@<5.4mm \setbox\z@\hbox to5.4mm{\unhbox\z@\hss}\fi
+  \hbox to11mm{\box\z@ #2\hss}}#3\par}}
 \newcommand\krkeys{\directlua{krbook.keys()}}
 % 附册里几份答案接着排。一页只剩两行的位置时，下一份的标题另起一页
 \newcommand\krlistroom{\par\penalty\z@\ifdim\pagetotal>\z@\ifdim\dimexpr\pagegoal-\pagetotal<18mm \kr@endpage\fi\fi}
