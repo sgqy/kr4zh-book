@@ -7,18 +7,20 @@
 > [!IMPORTANT]
 > 三册都写完了。课文、讲解和例题由 AI（Claude）起草，没有请韩语母语者审校，读的时候请留意。发现不对的地方，请到 [Issues](https://github.com/sgqy/kr4zh-book/issues) 告诉我们。
 
-## 先看样子
+## 下载
 
-| PDF | 里面有什么 | 页数 |
-|---|---|---:|
-| [第一册](samples/vol1.pdf) | 前言、凡例、30 课、四次阶段测试 | 308 |
-| [第二册](samples/vol2.pdf) | 14 个单元、阶段测试、模拟考试 | 560 |
-| [第三册](samples/vol3.pdf) | 14 个单元、阶段测试、模拟考试 | 583 |
-| [附册](samples/appendix.pdf) | 听力原文、测试答案、网上延伸；语法、词汇、汉字三种索引；材料出处；怎么校对、怎么印 | 207 |
+| | 里面有什么 | 页数 | 屏幕版 | 印刷版 |
+|---|---|---:|---|---|
+| 第一册 | 前言、凡例、30 课、四次阶段测试 | 308 | [PDF](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-vol1.pdf) | [PDF](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-vol1.pdf) |
+| 第二册 | 14 个单元、阶段测试、模拟考试 | 560 | [PDF](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-vol2.pdf) | [上](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-vol2a.pdf)、[下](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-vol2b.pdf) |
+| 第三册 | 14 个单元、阶段测试、模拟考试 | 583 | [PDF](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-vol3.pdf) | [上](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-vol3a.pdf)、[下](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-vol3b.pdf) |
+| 附册 | 听力原文、测试答案、网上延伸；语法、词汇、汉字三种索引；材料出处；怎么校对、怎么印 | 207 | [PDF](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-appendix.pdf) | [PDF](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-appendix.pdf) |
+
+在屏幕上看，或者用家里的打印机印，请用屏幕版。印刷版交给印刷厂：CMYK 颜色，四边各带 3 mm 出血，第二、三册太厚，各分成上、下两本。裁切线画在[印刷参考页](https://github.com/sgqy/kr4zh-book/releases/latest/download/kr4zh-print-guide.pdf)里，每本书的封面和书脊尺寸也在那里。
 
 三册一共选了 603 篇阅读，其中 141 篇自编，其余都是公开的文本。
 
-![第一册第 102、103 页：第 12 课的短文、接法表和语法](samples/preview.png)
+![第一册第 102、103 页：第 12 课的短文、接法表和语法](docs/preview.png)
 
 ## 和别的教材有什么不同
 
@@ -39,7 +41,7 @@ docker build -t kr4zh-book docker
 ./build.sh vol1/l12.tex
 ```
 
-PDF 分别在 `build/vol1/vol1.pdf` 和 `build/vol1-l12/vol1-l12.pdf`。要交给印刷厂，在命令后面加 `print`，得到 CMYK 颜色的印刷版。
+PDF 分别在 `build/vol1/vol1.pdf` 和 `build/vol1-l12/vol1-l12.pdf`。在命令后面加 `print`，得到印刷版。
 
 镜像 216 MB，只支持 x86-64。第一次编译要建字体缓存，多花 1～3 min，以后一课约 19 s，整册不到 1 min。编译时占 4～6 GB 内存。
 

@@ -4,7 +4,7 @@
 
 | 范围 | 协议 |
 |---|---|
-| **内容**：我们自己写的课文、讲解、例题、文档和数据表（`vol*/`、`front/`、`appendix/`、`data/`、`docs/`、`README.md`），以及编好的 PDF 里的这些部分（`samples/`） | [知识共享 署名—非商业性使用 4.0 国际](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans)（CC BY-NC 4.0），全文见 [LICENSE-CC-BY-NC-4.0](LICENSE-CC-BY-NC-4.0) |
+| **内容**：我们自己写的课文、讲解、例题、文档和数据表（`vol*/`、`front/`、`appendix/`、`data/`、`docs/`、`README.md`），以及编好的 PDF 里的这些部分 | [知识共享 署名—非商业性使用 4.0 国际](https://creativecommons.org/licenses/by-nc/4.0/deed.zh-hans)（CC BY-NC 4.0），全文见 [LICENSE-CC-BY-NC-4.0](LICENSE-CC-BY-NC-4.0) |
 | **别人的作品**：书里照录、改写的阅读和例句 | 保留各自原来的协议，见下文 |
 | **代码**：版式类、脚本、编译环境和测试（`tex/`、`tools/`、`tests/`、`docker/`、`.github/`、`build.sh`） | MIT，全文见 [LICENSE-MIT](LICENSE-MIT) |
 

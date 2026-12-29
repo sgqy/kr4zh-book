@@ -600,6 +600,7 @@ local function walk(b, x, y, st)
 end
 
 local function shipout(root)
+  if M.free then return true end -- 印刷参考页自己定版面，不查
   page = (M.infront and "前 " or "") .. tex.count[0]
   M.shipped(page)
   local even = tex.count[0] % 2 == 0
@@ -1018,6 +1019,7 @@ end
 local function range(p) return "第 " .. p["起"] .. "～" .. p["止"] .. (M.vol == 1 and " 课" or " 单元") end
 function M.open_part(n)
   local p = pick("parts.tsv", "部", n)
+  M.partstart = #(M.pages or {}) + 1 -- 从 PDF 的第几页开始
   set("kr@pname", "第" .. DIGITS[tonumber(n)] .. "部分")
   set("kr@ptitle", p["标题"])
   set("kr@pintro", M.mix(p["说明"]))
@@ -1064,6 +1066,40 @@ end
 function M.volumes()
   for _, v in ipairs(M.tsv("volumes.tsv")) do
     tex.sprint("\\textbf{" .. v["册名"] .. "}&" .. v["内容"] .. "&" .. v["规模"] .. "&" .. v["学完的程度"] .. "\\\\")
+  end
+end
+
+-- 印刷版每页的两个框，单位是 PDF 的点：带出血的整页，裁好以后的成品
+function M.boxes()
+  local pt = 65781.76 -- BP 取整过，这里要准
+  local b, w, h = tex.dimen["krbleed"] / pt, tex.dimen["paperwidth"] / pt, tex.dimen["paperheight"] / pt
+  return string.format("0 0 %.3f %.3f", w + 2 * b, h + 2 * b), string.format("%.3f %.3f %.3f %.3f", b, b, b + w, b + h)
+end
+
+-- 装成一本一本的书。volumes.tsv 的“上本”是上本的页数，空着就不分。
+-- 书脊 = 页数 × 每页的厚度 + 两层封面纸，单位 mm。上質 70K 或 80 g 左右的胶版纸，每页 0.05；封面纸按 0.2 算
+M.leaf, M.board = 0.05, 0.2
+function M.books()
+  local list = {}
+  for _, v in ipairs(M.tsv("volumes.tsv")) do
+    local total, half = tonumber(v["页数"]), tonumber(v["上本"])
+    total = total + total % 2
+    local function add(name, from, to)
+      local n = to - from + 1
+      list[#list + 1] = { name = v["册名"] .. name, from = from, to = to, pages = n, spine = n * M.leaf + 2 * M.board }
+    end
+    if half then
+      add("上", 1, half)
+      add("下", half + 1, total)
+    else
+      add("", 1, total)
+    end
+  end
+  return list
+end
+function M.bindrows()
+  for _, b in ipairs(M.books()) do
+    tex.sprint(string.format("%s&%d～%d&%d&%.1f\\\\", b.name, b.from, b.to, b.pages, b.spine))
   end
 end
 
@@ -1644,13 +1680,20 @@ function M.finish()
     end
   end
   M.repeats()
+  -- 书脊和封面的尺寸按 volumes.tsv 里的页数算，和实际对不上就报
+  if M.frontpages then
+    local total, half = #M.pages - (M.padded or 0), tonumber(volume["上本"])
+    page = total
+    if total ~= tonumber(volume["页数"]) then log("页数", "volumes.tsv 里写的是 " .. volume["页数"] .. " 页") end
+    if half and M.partstart ~= half + 1 then log("页数", "第二部分从第 " .. M.partstart .. " 页开始，volumes.tsv 的“上本”应为 " .. M.partstart - 1) end
+  end
   local n = {}
   for _, r in ipairs(M.report) do
     n[r.kind] = (n[r.kind] or 0) + 1
     texio.write_nl("term and log", string.format("KRCHECK\t%s\t第 %s 页\t%s", r.kind, tostring(r.page), r.msg))
   end
   local s = {}
-  for _, k in ipairs({ "折行", "留白", "超宽", "超高", "孤题", "边栏", "颜色", "协议", "重复" }) do s[#s + 1] = k .. " " .. (n[k] or 0) end
+  for _, k in ipairs({ "折行", "留白", "超宽", "超高", "孤题", "边栏", "颜色", "协议", "重复", "页数" }) do s[#s + 1] = k .. " " .. (n[k] or 0) end
   texio.write_nl("term and log", "KRSUMMARY\t" .. table.concat(s, "\t") .. "\n")
 end
 
