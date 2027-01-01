@@ -4,7 +4,7 @@
 % 开本 JIS B5，双面排，边栏总在外侧。
 % 两种输出：screen 屏幕彩色（默认）、print 印刷彩色（CMYK，四边带出血）。
 % 一课一个文件，只写正文，第一行是 \lesson{课号}；整册是 vol1/book.tex 这样的文件。
-\newcommand\krversion{1.1} % 印在版权页上，发布新版本时改
+\newcommand\krversion{1.2} % 印在版权页上，发布新版本时改
 \newif\ifkr@print
 \def\kr@out{screen}
 \DeclareOption{screen}{\def\kr@out{screen}\kr@printfalse}

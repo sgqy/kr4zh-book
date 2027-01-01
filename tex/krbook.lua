@@ -1493,6 +1493,9 @@ function gather()
       end
     end
   end
+  for f in readfile("appendix/book.tex"):gmatch("\\input{(appendix/.-)}") do -- 附册自己引的文献，有的章排在文献表后面
+    for keys in readfile(f .. ".tex"):gmatch("\\krcite%s*(%b{})") do M.cite(keys:sub(2, -2), true) end
+  end
   M.vol, cache = saved, {}
   return back
 end
