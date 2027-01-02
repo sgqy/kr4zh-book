@@ -1,5 +1,5 @@
 name: 报告勘误
-description: 报告韩文、讲解、音标、汉字或版面的错误
+description: 报告韩文、讲解、音标、汉字、版面或录音的错误
 title: "[勘误] 第  课："
 labels: ["勘误"]
 body:
@@ -7,7 +7,7 @@ body:
     id: where
     attributes:
       label: 位置
-      description: 课号和页码，例如“第 12 课第 3 页”
+      description: 课号和页码，例如“第 12 课第 3 页”。录音写哪一篇的第几段，例如“第 12 课课文一第 3 段”
     validations:
       required: true
   - type: textarea

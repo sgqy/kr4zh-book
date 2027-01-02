@@ -1126,7 +1126,7 @@ function M.ledger()
     local s = by[r["来源"]]
     if not s then
       s = { name = r["来源"], ok = 0, link = 0, lic = {} }
-      s.shown = s.name:gsub("^维基文库（ko.-）", "韩文维基文库"):gsub("^维基文库（zh.-）", "中文维基文库"):gsub("（.-）", function(x) return #chars(x) > 7 and "" or x end):gsub("：Korean in South Korea", "")
+      s.shown = s.name:gsub("^维基文库（ko.-）", "韩语维基文库"):gsub("^维基文库（zh.-）", "中文维基文库"):gsub("（.-）", function(x) return #chars(x) > 7 and "" or x end):gsub("：Korean in South Korea", "")
       by[s.name], list[#list + 1] = s, s
     end
     if r["状态"] == "可用" or r["状态"] == "已用" then s.ok = s.ok + 1

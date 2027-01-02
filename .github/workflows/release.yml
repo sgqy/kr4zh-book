@@ -1,4 +1,4 @@
-# 推送 v 开头的标签就发布。不重新编译，取同一个提交在“编译和检查”里打好的两个压缩包。
+# 推送 v 开头的标签就发布。不重新编译，取同一个提交在“编译和检查”里打好的两个压缩包，再加上上一版发布页上的录音包。
 name: 发布
 on:
   push:
@@ -43,8 +43,16 @@ jobs:
           name: release
           run-id: ${{ steps.build.outputs.run }}
           github-token: ${{ github.token }}
+      # 录音不在这里合成。校验和对得上，就接着用上一版的
+      - name: 取录音包
+        run: |
+          gh release download --pattern kr4zh-audio.tar.zst
+          if ! sha256sum --check data/audio.sha256; then
+            echo "::error::上一版发布页上的录音包和 data/audio.sha256 对不上。先把新的录音包传到上一版的发布页，再重跑这个任务"
+            exit 1
+          fi
       - name: 建发布页
         run: |
           sha256sum ./*.tar.zst
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "韩语DLC $GITHUB_REF_NAME" --notes-file .github/release-notes.md \
-            "kr4zh-screen-rgb.tar.zst#屏幕版，RGB" "kr4zh-print-cmyk.tar.zst#印刷版，CMYK"
+            "kr4zh-screen-rgb.tar.zst#屏幕版，RGB" "kr4zh-print-cmyk.tar.zst#印刷版，CMYK" "kr4zh-audio.tar.zst#录音和播放器"
