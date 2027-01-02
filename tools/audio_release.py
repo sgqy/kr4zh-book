@@ -36,7 +36,7 @@ import audio_text
 from audio_pack import BOOK, LICENSE, LOUD
 from audio_speak import RATE
 
-VERSION, DATE = 1, "2027-01-02"
+VERSION, DATE = 2, "2027-01-02"
 ROOT, AUDIO, OUT = audio_text.ROOT, os.path.join(audio_text.ROOT, "build", "audio"), os.path.join(audio_text.ROOT, "build", "release")
 LIST = "## 录音里别人的文字\n"
 NOT_HERE = ("这一篇没有录音。原文来自韩语维基百科，协议是 CC BY-SA 4.0，读出来的录音也要按同一协议公开，"
